@@ -1,0 +1,12 @@
+**
+!back-end/
+!back-end/**
+!front-end/
+!front-end/**
+**/__pycache__/
+**/.env*
+**/*.log
+**/*.key
+**/*.pem
+**/.ruff_cache/
+back-end/staticfiles/

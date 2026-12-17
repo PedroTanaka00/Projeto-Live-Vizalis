@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffa96f" />
+    <title>Nova live · Vizalis Live Shop</title>
+    <link rel="icon" href="assets/imagens/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="stylesheet" href="css/global.css" />
+    <link rel="stylesheet" href="css/componentes.css" />
+    <link rel="stylesheet" href="css/operacao.css" />
+    <script defer src="js/demonstracao.js"></script>
+    <script defer src="js/icones.js"></script>
+    <script defer src="js/dados.js"></script>
+    <script defer src="js/api.js"></script>
+    <script defer src="js/regras.js"></script>
+    <script defer src="js/lives.js"></script>
+    <script defer src="js/interface.js"></script>
+    <script defer src="js/conta.js"></script>
+    <script defer src="js/nova-live.js"></script>
+  </head>
+  <body data-pagina="nova-live">
+    <main id="conteudo" tabindex="-1">
+      <header class="titulo">
+        <div>
+          <h1>Nova live</h1>
+          <p>Defina o nome e a data da transmissão.</p>
+        </div>
+        <div class="acoes" id="acoes">
+          <a class="link" href="index.html">
+            <i data-icone="arrow-left"></i>
+            Voltar ao painel
+          </a>
+        </div>
+      </header>
+      <div class="colunas">
+        <form class="painel conteudo pilha" id="form-live" method="post">
+          <h2>Dados da live</h2>
+          <label class="campo">
+            Nome da live
+            <input
+              required
+              type="text"
+              name="titulo"
+              maxlength="100"
+              placeholder="Ex. Lançamento da coleção Aurora"
+              pattern=".*\S.*"
+            />
+          </label>
+          <label class="campo">
+            Data da transmissão
+            <input required type="date" id="data" name="data" />
+          </label>
+          <p class="aviso alerta" role="alert" id="erro-live" hidden></p>
+          <div class="botoes">
+            <a class="botao" href="index.html">Cancelar</a>
+            <button class="botao principal" type="submit" disabled>
+              Criar live
+              <i data-icone="arrow-right"></i>
+            </button>
+          </div>
+        </form>
+        <aside class="apoio pilha">
+          <span class="grupo-icone"><i data-icone="radio"></i></span>
+          <h2>Próximas etapas</h2>
+          <ol class="ajuda">
+            <li>Importe os comentários em ordem cronológica.</li>
+            <li>Confira os pedidos e resolva as pendências.</li>
+            <li>Consulte a fila de espera por peça e variação.</li>
+          </ol>
+          <p class="aviso">
+            <i data-icone="flask-conical"></i>
+            Use dados fictícios neste ambiente de demonstração.
+          </p>
+        </aside>
+      </div>
+    </main>
+    <noscript>Ative o JavaScript para usar o Vizalis Live Shop.</noscript>
+  </body>
+</html>

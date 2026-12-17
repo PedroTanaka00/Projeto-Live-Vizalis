@@ -1,0 +1,20 @@
+# Ambientes e dados locais
+.venv/
+.local/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+*.sql.gz
+*.dump
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+back-end/staticfiles/

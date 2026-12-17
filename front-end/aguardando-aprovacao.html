@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffa96f" />
+    <title>Aguardando aprovação · Vizalis Live Shop</title>
+    <link rel="icon" href="assets/imagens/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="stylesheet" href="css/global.css" />
+    <link rel="stylesheet" href="css/componentes.css" />
+    <link rel="stylesheet" href="css/acesso.css" />
+    <script defer src="js/demonstracao.js"></script>
+    <script defer src="js/icones.js"></script>
+    <script defer src="js/dados.js"></script>
+    <script defer src="js/api.js"></script>
+    <script defer src="js/regras.js"></script>
+    <script defer src="js/interface.js"></script>
+    <script defer src="js/acesso.js"></script>
+  </head>
+  <body data-pagina="acesso" class="acesso">
+    <main id="conteudo" tabindex="-1">
+      <div class="arte" aria-hidden="true">
+        <img class="icone-vizalis" src="assets/imagens/favicon.svg" alt="" />
+        <img class="logo-branca" src="assets/imagens/logo-vizalis.png" alt="" />
+      </div>
+      <section id="conta" data-tela="aguardando-aprovacao">
+        <div id="marca"></div>
+        <header>
+          <h1>Aguardando aprovação</h1>
+          <p>Após a aprovação de um administrador, sua conta terá acesso ao sistema.</p>
+        </header>
+        <form id="form-acesso" class="pilha" method="post">
+          <div class="aviso">
+            <i data-icone="clock-3"></i>
+            <span id="pendente">Solicitação recebida.</span>
+          </div>
+          <p id="retorno" class="dica" role="status" aria-live="polite" hidden></p>
+          <button class="botao principal" type="submit" disabled>
+            Verificar novamente
+            <i data-icone="arrow-right"></i>
+          </button>
+        </form>
+        <div class="centro-acesso"><button type="button" class="link" id="sair">Sair da conta</button></div>
+      </section>
+    </main>
+    <noscript>Ative o JavaScript para usar o Vizalis Live Shop.</noscript>
+  </body>
+</html>

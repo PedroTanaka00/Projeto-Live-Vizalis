@@ -1,0 +1,14 @@
+Django==5.2.20
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
+asgiref==3.14.0
+sqlparse==0.6.1
+tzdata==2026.6
+psycopg[binary]==3.3.10
+typing_extensions==4.16.0
+django-environ==0.14.0
+whitenoise==6.12.0
+waitress==3.0.2
+cryptography==51.0.1
+cffi==2.1.1
+pycparser==3.12

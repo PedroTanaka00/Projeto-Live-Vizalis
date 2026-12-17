@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffa96f" />
+    <title>Clientes · Vizalis Live Shop</title>
+    <link rel="icon" href="assets/imagens/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="stylesheet" href="css/global.css" />
+    <link rel="stylesheet" href="css/componentes.css" />
+    <link rel="stylesheet" href="css/operacao.css" />
+    <script defer src="js/demonstracao.js"></script>
+    <script defer src="js/icones.js"></script>
+    <script defer src="js/dados.js"></script>
+    <script defer src="js/api.js"></script>
+    <script defer src="js/regras.js"></script>
+    <script defer src="js/lives.js"></script>
+    <script defer src="js/interface.js"></script>
+    <script defer src="js/conta.js"></script>
+    <script defer src="js/vinculos-demo.js"></script>
+    <script defer src="js/vinculos.js"></script>
+    <script defer src="js/clientes-demo.js"></script>
+    <script defer src="js/clientes.js"></script>
+  </head>
+  <body data-pagina="clientes">
+    <main id="conteudo" tabindex="-1">
+      <header class="titulo">
+        <div>
+          <h1>Clientes</h1>
+          <p>Gerencie os cadastros e seus perfis do Instagram.</p>
+        </div>
+        <div class="acoes" id="acoes">
+          <button id="nova-cliente" class="botao" hidden>
+            <i data-icone="plus"></i>
+            Nova cliente
+          </button>
+          <button id="vincular" class="botao principal">
+            <i data-icone="link-2"></i>
+            Vincular perfil
+          </button>
+        </div>
+      </header>
+      <section id="area" class="pilha" aria-label="Clientes">
+        <div class="listagem">
+          <div class="abas" id="abas"></div>
+          <header class="topo-painel">
+            <label class="pesquisa">
+              <i data-icone="search"></i>
+              <input
+                id="buscar"
+                type="search"
+                placeholder="Buscar por nome ou @perfil"
+                aria-label="Buscar por nome ou @perfil"
+              />
+            </label>
+            <span class="dica" id="total"></span>
+          </header>
+          <div id="clientes" class="tabela" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+    <noscript>Ative o JavaScript para usar o Vizalis Live Shop.</noscript>
+  </body>
+</html>

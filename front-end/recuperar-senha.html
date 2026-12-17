@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffa96f" />
+    <title>Recuperar senha · Vizalis Live Shop</title>
+    <link rel="icon" href="assets/imagens/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="stylesheet" href="css/global.css" />
+    <link rel="stylesheet" href="css/componentes.css" />
+    <link rel="stylesheet" href="css/acesso.css" />
+    <script defer src="js/demonstracao.js"></script>
+    <script defer src="js/icones.js"></script>
+    <script defer src="js/dados.js"></script>
+    <script defer src="js/api.js"></script>
+    <script defer src="js/regras.js"></script>
+    <script defer src="js/interface.js"></script>
+    <script defer src="js/acesso.js"></script>
+  </head>
+  <body data-pagina="acesso" class="acesso">
+    <main id="conteudo" tabindex="-1">
+      <div class="arte" aria-hidden="true">
+        <img class="icone-vizalis" src="assets/imagens/favicon.svg" alt="" />
+        <img class="logo-branca" src="assets/imagens/logo-vizalis.png" alt="" />
+      </div>
+      <section id="conta" data-tela="recuperar-senha">
+        <div id="marca"></div>
+        <header>
+          <h1>Recuperar senha</h1>
+          <p>Informe seu e-mail para solicitar um link de recuperação.</p>
+        </header>
+        <form id="form-acesso" class="pilha" method="post">
+          <label class="campo">
+            E-mail
+            <input
+              type="email"
+              name="email"
+              placeholder="nome@example.com"
+              autocomplete="username"
+              required
+              maxlength="150"
+            />
+          </label>
+          <p id="retorno" class="dica" role="status" aria-live="polite" hidden></p>
+          <button class="botao principal" type="submit" disabled>
+            Enviar link de recuperação
+            <i data-icone="arrow-right"></i>
+          </button>
+        </form>
+        <div class="centro-acesso"><a class="link" href="login.html">Voltar para o login</a></div>
+      </section>
+    </main>
+    <noscript>Ative o JavaScript para usar o Vizalis Live Shop.</noscript>
+  </body>
+</html>

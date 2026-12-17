@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffa96f" />
+    <title>Importar comentários · Vizalis Live Shop</title>
+    <link rel="icon" href="assets/imagens/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="stylesheet" href="css/global.css" />
+    <link rel="stylesheet" href="css/componentes.css" />
+    <link rel="stylesheet" href="css/operacao.css" />
+    <script defer src="js/demonstracao.js"></script>
+    <script defer src="js/icones.js"></script>
+    <script defer src="js/dados.js"></script>
+    <script defer src="js/api.js"></script>
+    <script defer src="js/regras.js"></script>
+    <script defer src="js/lives.js"></script>
+    <script defer src="js/interface.js"></script>
+    <script defer src="js/conta.js"></script>
+    <script defer src="js/interpretacao.js"></script>
+    <script defer src="js/importacao.js"></script>
+    <script defer src="js/importar.js"></script>
+  </head>
+  <body data-pagina="importar">
+    <main id="conteudo" tabindex="-1">
+      <header class="titulo">
+        <div>
+          <h1>Importar comentários</h1>
+          <p>Cole o texto da live na ordem em que as mensagens chegaram.</p>
+        </div>
+        <div class="acoes" id="acoes"></div>
+      </header>
+      <section class="pilha" id="importacao">
+        <div class="colunas">
+          <form class="painel conteudo pilha" id="form-importar">
+            <div class="entre">
+              <h2>Comentários da live</h2>
+              <button type="button" class="link" id="exemplo">Usar exemplo</button>
+            </div>
+            <label class="campo">
+              <textarea
+                id="texto"
+                rows="11"
+                maxlength="150000"
+                placeholder="@perfil: quero 2 BR123 dourado"
+                required
+                aria-label="Texto da live"
+              ></textarea>
+            </label>
+            <div class="entre">
+              <span class="dica" id="contagem"></span>
+              <button class="link" type="button" id="limpar">Limpar texto</button>
+            </div>
+            <p class="aviso" id="aviso" role="status">
+              <i data-icone="flask-conical"></i>
+              A demonstração usa um catálogo fictício e regras locais. Use dados de exemplo.
+              Este modo não faz chamadas ao Gemini.
+            </p>
+            <progress
+              id="progresso"
+              max="100"
+              value="0"
+              hidden
+              aria-label="Progresso da importação"
+            ></progress>
+            <div class="botoes">
+              <a class="botao" id="conferir">Conferir pedidos</a>
+              <button class="botao" type="button" id="salvar-rascunho" hidden>Salvar rascunho</button>
+              <button class="botao principal" type="submit" id="processar" disabled>
+                <i data-icone="sparkles"></i>
+                Processar comentários
+              </button>
+            </div>
+          </form>
+          <aside class="pilha">
+            <div class="apoio pilha">
+              <h2>Antes de importar</h2>
+              <ul class="ajuda">
+                <li>Use uma linha por comentário, com perfil e código completo.</li>
+                <li>A primeira solicitação tem prioridade sobre as seguintes.</li>
+                <li>Para ajustar itens já revisados, use a Conferência.</li>
+              </ul>
+            </div>
+            <div class="apoio pilha">
+              <h2>Catálogo de exemplo</h2>
+              <div id="catalogo"></div>
+            </div>
+          </aside>
+        </div>
+        <section class="listagem" id="resultado" hidden>
+          <header class="topo-painel">
+            <div>
+              <h2>Comentários classificados</h2>
+              <p class="dica" id="resumo"></p>
+            </div>
+            <select class="selecao" id="classificacao" aria-label="Classificação">
+              <option value="">Todas as classificações</option>
+              <option value="adicionar">Adições</option>
+              <option value="alterar">Alterações</option>
+              <option value="cancelar">Cancelamentos</option>
+              <option value="repetido">Repetidos</option>
+              <option value="ambiguo">Ambíguos</option>
+              <option value="ignorar">Ignorados</option>
+            </select>
+          </header>
+          <div class="tabela" id="comentarios"></div>
+        </section>
+      </section>
+    </main>
+    <noscript>Ative o JavaScript para usar o Vizalis Live Shop.</noscript>
+  </body>
+</html>

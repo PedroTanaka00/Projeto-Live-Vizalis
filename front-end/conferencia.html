@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffa96f" />
+    <title>Conferência · Vizalis Live Shop</title>
+    <link rel="icon" href="assets/imagens/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="stylesheet" href="css/global.css" />
+    <link rel="stylesheet" href="css/componentes.css" />
+    <link rel="stylesheet" href="css/operacao.css" />
+    <script defer src="js/demonstracao.js"></script>
+    <script defer src="js/icones.js"></script>
+    <script defer src="js/dados.js"></script>
+    <script defer src="js/api.js"></script>
+    <script defer src="js/regras.js"></script>
+    <script defer src="js/lives.js"></script>
+    <script defer src="js/interface.js"></script>
+    <script defer src="js/conta.js"></script>
+    <script defer src="js/vinculos-demo.js"></script>
+    <script defer src="js/vinculos.js"></script>
+    <script defer src="js/itens.js"></script>
+    <script defer src="js/conferencia-api.js"></script>
+    <script defer src="js/envio.js"></script>
+    <script defer src="js/conferencia.js"></script>
+  </head>
+  <body data-pagina="conferencia">
+    <main id="conteudo" tabindex="-1">
+      <header class="titulo">
+        <div>
+          <h1>Conferência</h1>
+          <p>Revise pedidos, vínculos e comentários antes do envio.</p>
+        </div>
+        <div class="acoes" id="acoes"></div>
+      </header>
+      <section id="area" class="pilha" aria-label="Conferência">
+        <p class="dica" id="estado-estoque" role="status" hidden></p>
+        <div class="listagem">
+          <header class="topo-painel">
+            <div>
+              <h2 id="titulo-live"></h2>
+              <p class="dica" id="resumo"></p>
+            </div>
+            <div class="acoes">
+              <button class="botao pequeno" id="resolver">
+                <i data-icone="refresh-cw"></i>
+                Reprocessar
+              </button>
+              <button class="botao pequeno principal" id="novo">
+                <i data-icone="plus"></i>
+                Adicionar item
+              </button>
+            </div>
+          </header>
+          <div class="abas" id="abas"></div>
+          <div class="topo-painel">
+            <label class="pesquisa">
+              <i data-icone="search"></i>
+              <input
+                id="buscar"
+                type="search"
+                placeholder="Buscar cliente, perfil ou código"
+                aria-label="Buscar cliente, perfil ou código"
+              />
+            </label>
+            <a class="link" id="abrir-espera" href="lista-espera.html">
+              Lista de espera
+              <i data-icone="arrow-right"></i>
+            </a>
+          </div>
+          <div id="lista" class="tabela"></div>
+        </div>
+        <p class="aviso quebrar" role="status" id="resultado-envio" hidden></p>
+        <div class="entre envio">
+          <div class="linha">
+            <span class="grupo-icone"><i data-icone="shield-check"></i></span>
+            <div>
+              <h3>Envio ao Bling</h3>
+              <p class="dica" id="texto-envio"></p>
+            </div>
+          </div>
+          <button id="enviar" class="botao" disabled>
+            <i data-icone="send"></i>
+            Enviar ao Bling
+          </button>
+        </div>
+      </section>
+    </main>
+    <noscript>Ative o JavaScript para usar o Vizalis Live Shop.</noscript>
+  </body>
+</html>

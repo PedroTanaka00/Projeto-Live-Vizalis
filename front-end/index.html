@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffa96f" />
+    <title>Dashboard · Vizalis Live Shop</title>
+    <link rel="icon" href="assets/imagens/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="stylesheet" href="css/global.css" />
+    <link rel="stylesheet" href="css/componentes.css" />
+    <link rel="stylesheet" href="css/dashboard.css" />
+    <script defer src="js/demonstracao.js"></script>
+    <script defer src="js/icones.js"></script>
+    <script defer src="js/dados.js"></script>
+    <script defer src="js/api.js"></script>
+    <script defer src="js/regras.js"></script>
+    <script defer src="js/lives.js"></script>
+    <script defer src="js/interface.js"></script>
+    <script defer src="js/conta.js"></script>
+    <script defer src="js/dashboard.js"></script>
+  </head>
+  <body data-pagina="dashboard">
+    <main id="conteudo" tabindex="-1">
+      <header class="titulo">
+        <div>
+          <h1>Dashboard</h1>
+          <p id="descricao-painel">Acompanhe o desempenho das suas lives.</p>
+        </div>
+        <div class="acoes">
+          <button id="atualizar" type="button" class="icone" title="Atualizar dados" aria-label="Atualizar dados" hidden>
+            <i data-icone="refresh-cw"></i>
+          </button>
+          <label class="botao periodo">
+            <i data-icone="calendar-days"></i>
+            <select id="periodo" aria-label="Período dos indicadores">
+              <option value="7">Últimos 7 dias</option>
+              <option value="30" selected>Últimos 30 dias</option>
+              <option value="90">Últimos 90 dias</option>
+              <option value="0">Todo o período</option>
+            </select>
+            <i data-icone="chevron-down"></i>
+          </label>
+          <a class="botao principal" href="nova-live.html">
+            <i data-icone="plus"></i>
+            Nova live
+          </a>
+        </div>
+      </header>
+
+      <section class="indicadores" id="indicadores" aria-label="Indicadores do período"></section>
+      <div class="graficos">
+        <section class="painel evolucao">
+          <header class="topo-painel">
+            <h2>Desempenho das lives</h2>
+            <label class="botao pequeno">
+              <select id="metrica" aria-label="Métrica do gráfico">
+                <option value="pedidos">Pedidos</option>
+                <option value="pecas">Peças</option>
+                <option value="clientes">Clientes</option>
+              </select>
+              <i data-icone="chevron-down"></i>
+            </label>
+          </header>
+          <div id="grafico"></div>
+        </section>
+        <section class="distribuicao">
+          <header class="topo-painel">
+            <h2>Status dos pedidos</h2>
+            <button class="icone" id="explicar" aria-label="Como ler os status">
+              <i data-icone="info"></i>
+            </button>
+          </header>
+          <div id="distribuicao"></div>
+        </section>
+      </div>
+
+      <div class="acompanhamento" hidden>
+        <div id="pendentes-periodo" class="acoes"></div>
+        <span id="sincronizacao" class="dica" role="status"></span>
+      </div>
+
+      <section class="recentes">
+        <header class="topo-painel">
+          <h2>Lives recentes</h2>
+          <a href="historico.html" class="link">
+            Ver histórico
+            <i data-icone="arrow-right"></i>
+          </a>
+        </header>
+        <div class="tabela" id="recentes"></div>
+      </section>
+    </main>
+    <noscript>Ative o JavaScript para usar o Vizalis Live Shop.</noscript>
+  </body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffa96f" />
+    <title>Histórico · Vizalis Live Shop</title>
+    <link rel="icon" href="assets/imagens/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="stylesheet" href="css/global.css" />
+    <link rel="stylesheet" href="css/componentes.css" />
+    <link rel="stylesheet" href="css/operacao.css" />
+    <script defer src="js/demonstracao.js"></script>
+    <script defer src="js/icones.js"></script>
+    <script defer src="js/dados.js"></script>
+    <script defer src="js/api.js"></script>
+    <script defer src="js/regras.js"></script>
+    <script defer src="js/lives.js"></script>
+    <script defer src="js/interface.js"></script>
+    <script defer src="js/conta.js"></script>
+    <script defer src="js/historico.js"></script>
+  </head>
+  <body data-pagina="historico">
+    <main id="conteudo" tabindex="-1">
+      <header class="titulo">
+        <div>
+          <h1>Histórico</h1>
+          <p>Consulte as lives e retome a conferência dos pedidos.</p>
+        </div>
+        <div class="acoes" id="acoes">
+          <button id="atualizar" type="button" class="icone" title="Atualizar dados" aria-label="Atualizar dados" hidden>
+            <i data-icone="refresh-cw"></i>
+          </button>
+          <a class="botao principal" href="nova-live.html">
+            <i data-icone="plus"></i>
+            Nova live
+          </a>
+        </div>
+      </header>
+      <section id="area" class="pilha" aria-label="Histórico">
+        <div class="listagem">
+          <header class="topo-painel">
+            <label class="pesquisa">
+              <i data-icone="search"></i>
+              <input
+                id="buscar"
+                type="search"
+                placeholder="Buscar pelo nome da live"
+                aria-label="Buscar pelo nome da live"
+              />
+            </label>
+            <select class="selecao" id="arquivo" aria-label="Filtrar por arquivo" hidden>
+              <option value="ativas">Lives ativas</option>
+              <option value="arquivadas">Arquivadas</option>
+              <option value="todas">Todas as lives</option>
+            </select>
+            <select class="selecao" id="situacao" aria-label="Filtrar por status">
+              <option value="">Todos os status</option>
+              <option value="rascunho">Rascunho</option>
+              <option value="interpretando">Interpretando</option>
+              <option value="erro">Erro</option>
+              <option value="conferencia">Em conferência</option>
+              <option value="concluida">Concluída</option>
+            </select>
+          </header>
+          <div id="filtros-historico" hidden>
+            <label>De <input type="date" class="selecao" id="inicio" /></label>
+            <label>Até <input type="date" class="selecao" id="fim" /></label>
+            <select id="foco" class="selecao" aria-label="Filtrar por atividade">
+              <option value="">Todas as atividades</option>
+              <option value="pendencias">Com pendências</option>
+              <option value="espera">Com lista de espera</option>
+              <option value="falhas_envio">Com falha de envio</option>
+              <option value="situacoes_pendentes">Situação pendente no Bling</option>
+              <option value="enviados">Com pedidos enviados</option>
+              <option value="processando">Em processamento</option>
+            </select>
+            <button type="button" id="limpar" class="link">Limpar filtros</button>
+          </div>
+          <div class="entre resumo-historico" hidden>
+            <span id="total-historico" class="dica" aria-live="polite"></span>
+            <span id="sincronizacao" class="dica" role="status"></span>
+          </div>
+          <div id="historico" class="tabela" aria-live="polite"></div>
+        </div>
+        <p class="dica">
+          Pedidos exclui os que estão apenas em espera. Peças inclui todas as unidades solicitadas.
+        </p>
+      </section>
+    </main>
+    <noscript>Ative o JavaScript para usar o Vizalis Live Shop.</noscript>
+  </body>
+</html>

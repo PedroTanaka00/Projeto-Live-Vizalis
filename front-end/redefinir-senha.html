@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffa96f" />
+    <title>Redefinir senha · Vizalis Live Shop</title>
+    <link rel="icon" href="assets/imagens/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="stylesheet" href="css/global.css" />
+    <link rel="stylesheet" href="css/componentes.css" />
+    <link rel="stylesheet" href="css/acesso.css" />
+    <script defer src="js/demonstracao.js"></script>
+    <script defer src="js/icones.js"></script>
+    <script defer src="js/dados.js"></script>
+    <script defer src="js/api.js"></script>
+    <script defer src="js/regras.js"></script>
+    <script defer src="js/interface.js"></script>
+    <script defer src="js/acesso.js"></script>
+  </head>
+  <body data-pagina="acesso" class="acesso">
+    <main id="conteudo" tabindex="-1">
+      <div class="arte" aria-hidden="true">
+        <img class="icone-vizalis" src="assets/imagens/favicon.svg" alt="" />
+        <img class="logo-branca" src="assets/imagens/logo-vizalis.png" alt="" />
+      </div>
+      <section id="conta" data-tela="redefinir-senha">
+        <div id="marca"></div>
+        <header>
+          <h1>Redefinir senha</h1>
+          <p>Escolha uma senha com pelo menos oito caracteres.</p>
+        </header>
+        <form id="form-acesso" class="pilha" method="post">
+          <label class="campo">
+            Nova senha
+            <span class="senha">
+              <input
+                type="password"
+                maxlength="256"
+                name="senha"
+                placeholder="Mínimo de 8 caracteres"
+                autocomplete="new-password"
+                minlength="8"
+                required
+              />
+              <button type="button" class="icone" aria-label="Mostrar senha">
+                <i data-icone="eye"></i>
+              </button>
+            </span>
+          </label>
+          <label class="campo">
+            Confirme a nova senha
+            <span class="senha">
+              <input
+                type="password"
+                maxlength="256"
+                name="confirmacao"
+                placeholder="Mínimo de 8 caracteres"
+                autocomplete="new-password"
+                minlength="8"
+                required
+              />
+              <button type="button" class="icone" aria-label="Mostrar senha">
+                <i data-icone="eye"></i>
+              </button>
+            </span>
+          </label>
+          <p id="retorno" class="dica" role="status" aria-live="polite" hidden></p>
+          <button class="botao principal" type="submit" disabled>
+            Redefinir senha
+            <i data-icone="arrow-right"></i>
+          </button>
+        </form>
+        <div class="centro-acesso"><a class="link" href="login.html">Voltar para o login</a></div>
+      </section>
+    </main>
+    <noscript>Ative o JavaScript para usar o Vizalis Live Shop.</noscript>
+  </body>
+</html>
