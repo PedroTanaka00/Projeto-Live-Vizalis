@@ -251,6 +251,7 @@ class Fluxo(TestCase):
         self.preparar(texto, status=409)
         dados = self.preparar(texto, reimportar=True)
         self.assertEqual((dados["comentarios"], dados["identificados"]), (2, 2))
+        self.assertIsNone(Importacao.objects.get().texto_cifrado)
         self.http.side_effect = [
             resposta(
                 [
@@ -273,6 +274,15 @@ class Fluxo(TestCase):
         self.live.refresh_from_db()
         self.assertEqual(self.live.texto_original, texto)
         self.assertEqual(self.http.call_count, 1)
+
+    def test_reimportacao_sem_edicao_confere_original_antes_da_ia(self):
+        antigo = self.pedido()
+        self.preparar(self.live.texto_original, reimportar=True)
+        Live.objects.filter(pk=self.live.pk).update(texto_original="@outro: BR123")
+        fila.executar_uma()
+        self.http.assert_not_called()
+        self.assertEqual(self.status()["codigo"], "LIVE_PROTEGIDA")
+        self.assertEqual(ItemPedido.objects.get().pk, antigo.pk)
 
     def test_protecao_e_bloqueio_concorrente(self):
         self.assertEqual(Client().post(self.url + "/prepare").status_code, 401)

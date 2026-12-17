@@ -1,3 +1,4 @@
+import hashlib
 import json
 import time
 from contextlib import contextmanager
@@ -65,6 +66,16 @@ def atual(live_id):
     return situacao(registro) if registro else None
 
 
+def texto_da_importacao(registro, tarefa, live):
+    """Uma reimportação sem edição reutiliza o original salvo e confere sua versão."""
+    if registro.texto_cifrado is not None:
+        return decifrar(registro.texto_cifrado)
+    texto = live.texto_original
+    if tarefa.parametros.get("original_sha256") != hashlib.sha256(texto.encode()).hexdigest():
+        raise fila.Interrompida("LIVE_PROTEGIDA")
+    return texto
+
+
 @transaction.atomic
 def preparar(request, pk, dados):
     if set(dados) - {"texto", "versao", "reimportar"}:
@@ -96,13 +107,22 @@ def preparar(request, pk, dados):
     lotes = list(interpretador.lotes(mensagens))
     if lotes:
         interpretador.validar_configuracao()
-    tarefa = fila.enfileirar(TIPO, live=live, usuario=request.user, rastreio=request.rastreio)
+    reutilizar = reimportar and texto == live.texto_original
+    tarefa = fila.enfileirar(
+        TIPO,
+        live=live,
+        usuario=request.user,
+        rastreio=request.rastreio,
+        parametros={"original_sha256": hashlib.sha256(texto.encode()).hexdigest()}
+        if reutilizar
+        else {},
+    )
     # Uma importação concluída já está materializada nas tabelas da live.
     Importacao.objects.filter(live=live).delete()
     registro = Importacao.objects.create(
         live=live,
         tarefa=tarefa,
-        texto_cifrado=cifrar(texto),
+        texto_cifrado=None if reutilizar else cifrar(texto),
         estado_anterior=live.estado,
         execucao_anterior=live.execucao,
         total=len(mensagens),
@@ -174,7 +194,7 @@ def interpretar(tarefa):
     registro = Importacao.objects.get(
         tarefa=tarefa, live__execucao=tarefa.pk, live__estado=Live.Estado.INTERPRETANDO
     )
-    mensagens = leitura.ler(decifrar(registro.texto_cifrado))
+    mensagens = leitura.ler(texto_da_importacao(registro, tarefa, registro.live))
     if registro.lotes and registro.modelo != settings.GEMINI_MODEL:
         raise fila.Interrompida("MODELO_INVALIDO")
     for indice, lote in enumerate(interpretador.lotes(mensagens)):
@@ -214,7 +234,7 @@ def publicar(tarefa):
     list(live.pedidos.select_for_update().values_list("pk", flat=True))
     if live.pedidos.filter(ENVIO).exists() or live.pedidos.filter(itens__bloqueado=True).exists():
         raise fila.Interrompida("LIVE_PROTEGIDA")
-    texto = decifrar(registro.texto_cifrado)
+    texto = texto_da_importacao(registro, tarefa, live)
     mensagens = leitura.ler(texto)
     blocos = list(interpretador.lotes(mensagens))
     salvos = list(registro.blocos.all())

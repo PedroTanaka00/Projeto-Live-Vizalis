@@ -76,6 +76,8 @@ A comparação de código admite diferenças de caixa e separadores, mas exige l
 
 [publicacao.py](../back-end/loja/importacao/publicacao.py) grava comentários, eventos, pedidos, itens e vínculos com as origens em uma transação junto à conclusão da tarefa. Antes da troca, o worker confere o acesso, a execução, os lotes e as proteções da live. No sucesso, a live entra em `conferencia`. Havendo itens pendentes com o Bling conectado, uma segunda tarefa consulta o estoque.
 
+Ao reimportar o mesmo texto, a tarefa guarda o resumo SHA-256 do original. O worker confere o conteúdo salvo antes de interpretar e novamente antes de publicar. Se o texto mudou nesse intervalo, interrompe a operação. Para uma entrada nova ou editada, o worker usa a cópia temporária cifrada.
+
 Se a interpretação falhar em definitivo, o servidor restaura o estado e a execução anteriores e preserva a conferência já publicada. Os blocos temporários são removidos ao concluir ou falhar. O texto original e os comentários definitivos permanecem no banco.
 
 Lives arquivadas, concluídas, em uso, com tentativas de envio, dados de venda ou itens bloqueados têm restrições de edição e reimportação. Consulte [permissoes](../back-end/loja/lives/servicos.py). Em conflito de versão, atualize a página e confira o que outra pessoa alterou antes de continuar.
