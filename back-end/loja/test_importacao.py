@@ -365,6 +365,43 @@ class Fluxo(TestCase):
             self.assertNotIn("chave-ficticia", str(dados))
         self.assertEqual(self.client.get(self.url + "/comments").json()["data"]["total"], 4)
 
+    def test_lote_grande_incompleto_recupera_em_partes_na_ordem(self):
+        texto = "\n".join(
+            f"Foto do perfil de perfil_{n}\nperfil_{n}\nOi\nResponder" for n in range(30)
+        )
+        self.preparar(texto)
+        eventos = [{"seq": n, "tipo": "ignorar"} for n in range(1, 31)]
+        self.http.side_effect = [
+            resposta(eventos[:20]),
+            resposta(eventos[:10]),
+            resposta(eventos[10:20]),
+            resposta(eventos[20:]),
+        ]
+        fila.executar_uma()
+        self.assertEqual(self.status()["estado"], "concluida")
+        self.assertEqual(self.http.call_count, 4)
+        self.assertEqual(
+            list(self.live.comentarios.values_list("perfil", flat=True)),
+            [f"perfil_{n}" for n in range(30)],
+        )
+
+    def test_falha_em_parte_preserva_resultado_e_reimportacao_usa_lotes_menores(self):
+        antigo = self.pedido()
+        texto = "@perfil: Oi\n" * 11
+        self.live.texto_original = texto
+        self.live.save()
+        self.preparar(texto, reimportar=True)
+        eventos = [{"seq": n, "tipo": "ignorar"} for n in range(1, 12)]
+        self.http.side_effect = [resposta([]), resposta(eventos[:10]), resposta([])]
+        fila.executar_uma()
+        self.assertEqual(self.status()["codigo"], "GEMINI_RESPOSTA")
+        self.assertEqual(ItemPedido.objects.get().pk, antigo.pk)
+        self.preparar(texto, reimportar=True)
+        self.http.side_effect = [resposta(eventos[:10]), resposta(eventos[10:])]
+        fila.executar_uma()
+        self.assertEqual(self.status()["estado"], "concluida")
+        self.assertEqual(self.http.call_count, 5)
+
     def test_retomada_sem_repetir_lote(self):
         texto = "@a: BR10\n" + ("@a: oi\n" * 59) + "@a: alterar quantidade para 5"
         self.assertEqual(self.preparar(texto)["lotes"], 2)

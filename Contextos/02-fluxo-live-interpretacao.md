@@ -55,7 +55,7 @@ As telas [nova-live.js](../front-end/js/nova-live.js) e [importacao.js](../front
 2. [interpretador.py](../back-end/loja/importacao/interpretador.py) limita cada lote a 60 mensagens e a 32.000 unidades UTF-16, contando instruções e entrada. Troca os autores por números e tenta ocultar e-mails, menções e números longos. Remova dados pessoais desnecessários antes de processar, pois o filtro pode deixar outros dados no texto.
 3. O worker usa `GEMINI_API_KEY` e `GEMINI_MODEL` na API direta do Google. O padrão do código é `gemini-3.1-flash-lite`. Cada chamada recebe apenas o lote atual. O PostgreSQL coordena a vez dos workers com um bloqueio de sessão durante a chamada.
 4. O servidor exige JSON com eventos para todas as sequências do lote. Rejeita sequências estranhas, tipos inválidos e campos inesperados. Uma quantidade explícita fora de 1 a 99 ou que não seja inteira torna o evento ambíguo.
-5. O worker cifra e salva os lotes validados. Falhas transitórias de conexão, disponibilidade ou limite permitem nova tentativa a partir do próximo lote pendente. Uma resposta que ainda não chegou a ser salva pode exigir outra chamada e consumir cota.
+5. O worker cifra e salva os lotes validados. Falhas transitórias de conexão, disponibilidade ou limite permitem nova tentativa a partir do próximo lote pendente. Se o Gemini devolver uma resposta inválida para mais de dez mensagens, o sistema tenta partes de até dez, preservando a numeração. A nova tentativa após falha de conexão também usa partes menores. Cada chamada consome cota. Só um lote completo e validado avança a contagem.
 
 ## Como os eventos se tornam itens
 

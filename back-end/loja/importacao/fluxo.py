@@ -26,6 +26,7 @@ from loja.models import Importacao, Live, LoteInterpretado
 from . import interpretador, leitura, publicacao
 
 TIPO = "interpretar_live"
+LOTE_REDUZIDO = 10
 MENSAGENS = {
     "GEMINI_SEM_CHAVE": "Configure a chave do Gemini no servidor.",
     "MODELO_INVALIDO": "Verifique o modelo configurado para o Gemini.",
@@ -108,14 +109,21 @@ def preparar(request, pk, dados):
     if lotes:
         interpretador.validar_configuracao()
     reutilizar = reimportar and texto == live.texto_original
+    parametros = {}
+    if reutilizar:
+        parametros["original_sha256"] = hashlib.sha256(texto.encode()).hexdigest()
+        if Importacao.objects.filter(
+            live=live,
+            tarefa__estado=Tarefa.Estado.FALHOU,
+            tarefa__codigo_erro__in=["GEMINI_RESPOSTA", "CONEXAO"],
+        ).exists():
+            parametros["reduzir_lotes"] = True
     tarefa = fila.enfileirar(
         TIPO,
         live=live,
         usuario=request.user,
         rastreio=request.rastreio,
-        parametros={"original_sha256": hashlib.sha256(texto.encode()).hexdigest()}
-        if reutilizar
-        else {},
+        parametros=parametros,
     )
     # Uma importação concluída já está materializada nas tabelas da live.
     Importacao.objects.filter(live=live).delete()
@@ -189,6 +197,23 @@ def salvar_lote(tarefa, indice, eventos):
     registro.save(update_fields=["concluidos"])
 
 
+def interpretar_lote(tarefa, lote):
+    """Repete um lote grande incompleto em partes, sem renumerar as mensagens."""
+    reduzir = tarefa.parametros.get("reduzir_lotes") or tarefa.codigo_erro == "CONEXAO"
+    if not reduzir or len(lote) <= LOTE_REDUZIDO:
+        try:
+            with vez_gemini(tarefa):
+                return interpretador.interpretar(lote)
+        except Falha as exc:
+            if exc.codigo != "GEMINI_RESPOSTA" or len(lote) <= LOTE_REDUZIDO:
+                raise
+    eventos = []
+    for inicio in range(0, len(lote), LOTE_REDUZIDO):
+        with vez_gemini(tarefa):
+            eventos.extend(interpretador.interpretar(lote[inicio : inicio + LOTE_REDUZIDO]))
+    return eventos
+
+
 def interpretar(tarefa):
     renovar(tarefa)
     registro = Importacao.objects.get(
@@ -201,8 +226,7 @@ def interpretar(tarefa):
         if indice < registro.concluidos:
             continue
         try:
-            with vez_gemini(tarefa):
-                eventos = interpretador.interpretar(lote)
+            eventos = interpretar_lote(tarefa, lote)
         except Falha as exc:
             raise fila.Interrompida(
                 exc.codigo,
