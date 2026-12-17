@@ -1,13 +1,35 @@
-// Simulador restrito a comandos simples. Casos incertos vão para revisão.
-// Este arquivo será substituído pelo processamento no servidor.
-VZ.interpretar = function (texto) {
-  const comentarios = [],
-    itens = [];
+// Leitura local para a demonstração. Na equipe, a referência é importacao/leitura.py.
+function* lerMensagensDemo(texto) {
+  const linhas = texto.split(/\r\n?|\n/)
+    .map((s) => s.trim().replace(/^[\u200b\ufeff]+|[\u200b\ufeff]+$/g, '').replace(/\\+$/, '').trim())
+    .filter(Boolean);
+  const nome = '[a-z0-9_](?:[a-z0-9_.]{0,28}[a-z0-9_])?';
+  const foto = new RegExp('^Foto (?:do|de) perfil de @?(' + nome + '):?$', 'i');
+  const usuario = new RegExp('^@?(' + nome + '):?$', 'i');
+  const entrada = new RegExp('^(?:@?' + nome + ',\\s*)*@?' + nome +
+    '(?: e (?:outras? \\d+ pessoas?|@?' + nome + '))? entr(?:ou|aram)[.!]?$', 'i');
+  const limite = (s) => /^responder$/i.test(s) || foto.test(s) || entrada.test(s);
   let esperaPerfil = '';
-  for (const linha of texto
-    .split(/\r?\n/)
-    .map((s) => s.trim())
-    .filter(Boolean)) {
+  for (let i = 0; i < linhas.length;) {
+    const linha = linhas[i++];
+    const cabecalho = linha.match(foto);
+    if (cabecalho) {
+      esperaPerfil = '';
+      let perfil = cabecalho[1].toLowerCase();
+      let inicio = i;
+      while (i < linhas.length && !limite(linhas[i])) i++;
+      const repetido = inicio < i && linhas[inicio].match(usuario);
+      if (repetido && repetido[1].toLowerCase() === perfil) inicio++;
+      else if (repetido && i - inicio > 1) perfil = '';
+      if (perfil.includes('..')) perfil = '';
+      if (!/^responder$/i.test(linhas[i])) i = Math.min(i, inicio + 1);
+      if (inicio < i) yield [perfil, linhas.slice(inicio, i).join(' ')];
+      continue;
+    }
+    if (limite(linha)) {
+      esperaPerfil = '';
+      continue;
+    }
     const soPerfil = linha.match(/^@([\w.]+):?$/);
     if (soPerfil) {
       esperaPerfil = soPerfil[1].toLowerCase();
@@ -16,7 +38,14 @@ VZ.interpretar = function (texto) {
     const m = linha.match(/^(?:@([\w.]+)(?:\s*[:|–-]\s*|\s+)|([\w.]+)\s*:\s*)(.+)$/);
     const perfil = VZ.perfil(m?.[1] || m?.[2] || esperaPerfil);
     esperaPerfil = '';
-    const mensagem = m?.[3] || linha;
+    yield [perfil, m?.[3] || linha];
+  }
+}
+
+VZ.interpretar = function (texto) {
+  const comentarios = [],
+    itens = [];
+  for (const [perfil, mensagem] of lerMensagensDemo(texto)) {
     const seq = comentarios.length + 1;
     const c = { seq, perfil, texto: mensagem, tipo: 'ambiguo', revisado: false };
     comentarios.push(c);

@@ -33,6 +33,66 @@ def resposta(eventos):
 
 
 class Regras(SimpleTestCase):
+    def test_copia_instagram_mantem_apenas_mensagens_e_prioridade(self):
+        texto = (
+            "visitante_1, visitante_2 e outras 3 pessoas entraram\r\n\r\n"
+            "Foto do perfil de Perfil.Um_7\\\r\nperfil.um_7\\\r\nBoa noite 🥰\\\r\nResponder\r\n"
+            "\r\nFoto do perfil de teste_2\\\r\nteste_2\\\r\nTC005 2 unidades\\\r\nResponder\r\n"
+            "Foto do perfil de perfil.um_7\\\r\nperfil.um_7\\\r\nCK341 mais 1\\\r\nResponder"
+        )
+        mensagens = leitura.ler(texto)
+        self.assertEqual(
+            [(m.seq, m.perfil, m.texto) for m in mensagens],
+            [
+                (1, "perfil.um_7", "Boa noite 🥰"),
+                (2, "teste_2", "TC005 2 unidades"),
+                (3, "perfil.um_7", "CK341 mais 1"),
+            ],
+        )
+        lote = list(ia.lotes(mensagens))[0]
+        self.assertEqual([json.loads(registro)["autor"] for _, registro in lote], [1, 2, 1])
+        self.assertNotIn("perfil.um_7", str(lote))
+
+    def test_instagram_limites_mencoes_e_formato_manual(self):
+        mensagens = leitura.ler(
+            "@manual: BR10\nFoto do perfil de @Loja.Teste\n\n@loja.teste\n"
+            "@amiga olha esse\nanel 19!\nResponder\n"
+            "pessoa_1 entrou\nFoto do perfil de outro\noutro\nResponder\n"
+            "CL123\nFoto do perfil de perfil_3\nperfil_3\nTem tamanho 19?\n"
+            "Foto do perfil de perfil_4\nperfil_4\nTC005\nResponder\n"
+            "@manual\nBR11"
+        )
+        self.assertEqual(
+            [(m.perfil, m.texto) for m in mensagens],
+            [
+                ("manual", "BR10"),
+                ("loja.teste", "@amiga olha esse anel 19!"),
+                ("", "CL123"),
+                ("perfil_3", "Tem tamanho 19?"),
+                ("perfil_4", "TC005"),
+                ("manual", "BR11"),
+            ],
+        )
+
+    def test_instagram_nao_inventa_perfil_em_bloco_conflitante_ou_vazio(self):
+        mensagens = leitura.ler(
+            "Foto do perfil de primeiro\nsegundo\nBR123\nResponder\n"
+            "Foto do perfil de terceiro\nterceiro\nBR124"
+        )
+        self.assertEqual([m.perfil for m in mensagens], ["", "terceiro"])
+        self.assertEqual(leitura.sem_autor(mensagens[0])["tipo"], "ambiguo")
+        with self.assertRaises(Problema):
+            leitura.ler("Foto do perfil de teste\\\nteste\\\nResponder")
+
+    def test_instagram_copia_truncada_nao_absorve_linhas_manuais(self):
+        mensagens = leitura.ler(
+            "\ufeffFoto do perfil de ana_1\\\nana_1\\\nBR123\\\n@outra: TC001\nCL234"
+        )
+        self.assertEqual(
+            [(m.perfil, m.texto) for m in mensagens],
+            [("ana_1", "BR123"), ("outra", "TC001"), ("", "CL234")],
+        )
+
     def test_ordem_e_separadores(self):
         msgs = leitura.ler(
             " @Conta.Teste:\r\n\r\n BR123\r\n@Loja - quero 3\nsem perfil\nnome: pedido\n@Outro | cancela\n\n@final"
@@ -176,6 +236,43 @@ class Fluxo(TestCase):
 
     def status(self):
         return self.client.get(self.url + "/processing").json()["data"]
+
+    def test_reimportar_copia_salva_corrige_coluna_perfil_e_pedidos(self):
+        texto = (
+            "Foto do perfil de exemplo.7\\\nexemplo.7\\\nTem tamanho 19?\\\nResponder\n"
+            "Foto do perfil de perfil_2\\\nperfil_2\\\nTC005 2 unidades\\\nResponder"
+        )
+        self.live.estado = Live.Estado.CONFERENCIA
+        self.live.texto_original = texto
+        self.live.save()
+        Comentario.objects.create(
+            live=self.live, sequencia=1, texto="Responder", linha_original="Responder"
+        )
+        self.preparar(texto, status=409)
+        dados = self.preparar(texto, reimportar=True)
+        self.assertEqual((dados["comentarios"], dados["identificados"]), (2, 2))
+        self.http.side_effect = [
+            resposta(
+                [
+                    {"seq": 1, "tipo": "ignorar"},
+                    {"seq": 2, "tipo": "adicionar", "codigo": "TC005", "quantidade": 2},
+                ]
+            )
+        ]
+        self.assertTrue(fila.executar_uma())
+        itens = self.client.get(self.url + "/comments").json()["data"]["itens"]
+        self.assertEqual(
+            [(c["sequencia"], c["perfil"], c["texto"]) for c in itens],
+            [(1, "exemplo.7", "Tem tamanho 19?"), (2, "perfil_2", "TC005 2 unidades")],
+        )
+        item = ItemPedido.objects.get()
+        self.assertEqual(
+            (item.perfil, item.quantidade, item.primeira_sequencia), ("perfil_2", 2, 2)
+        )
+        self.assertEqual(item.pedido.grupo, "h:perfil_2")
+        self.live.refresh_from_db()
+        self.assertEqual(self.live.texto_original, texto)
+        self.assertEqual(self.http.call_count, 1)
 
     def test_protecao_e_bloqueio_concorrente(self):
         self.assertEqual(Client().post(self.url + "/prepare").status_code, 401)

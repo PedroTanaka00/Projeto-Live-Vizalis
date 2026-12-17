@@ -89,9 +89,13 @@ VZ.abrirImportacao = async function () {
       alerta('Importação concluída. Acompanhe a consulta de preços e saldos na Conferência.');
     } else if (!live.permissoes.editar && !acompanhando) {
       alerta('Esta live está disponível apenas para consulta.');
+    } else if (p?.estado === 'concluida' && p.identificados === 0) {
+      alerta(/Foto (?:do|de) perfil de /i.test(original)
+        ? 'A última importação ficou sem perfis. Clique em “Reimportar comentários” para identificar os autores no texto salvo do Instagram.'
+        : 'Nenhum perfil identificado. Confira se o texto inclui o nome de cada perfil antes da mensagem.', true);
     } else if (p?.estado === 'concluida') {
       const r = p.resultado;
-      alerta(`Importação concluída. ${r.itens} itens para conferência e ${r.ambiguos} comentários ambíguos. Nenhum pedido enviado ao Bling.`);
+      alerta(`Importação concluída. ${p.identificados} de ${p.comentarios} comentários com perfil. ${r.itens} itens para conferência e ${r.ambiguos} comentários ambíguos. Nenhum pedido enviado ao Bling.`);
     } else {
       alerta('Salve o rascunho para retomar depois ou processe as mensagens com o Gemini. Remova informações pessoais desnecessárias.');
     }

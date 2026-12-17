@@ -6,6 +6,21 @@ A equipe organiza as mensagens antes de colá-las em **Importar comentários**. 
 
 ## Como preparar o texto
 
+**Ao copiar do Instagram**, cole os blocos na ordem original. Um bloco como o seguinte vira uma única linha em **Comentários classificados**, com `@perfil_teste.7` na coluna **Perfil** e `TC005 2 unidades` em **Comentário**.
+
+```text
+Foto do perfil de perfil_teste.7\
+perfil_teste.7\
+TC005 2 unidades\
+Responder
+```
+
+O leitor remove as barras finais da cópia, ignora avisos de entrada e separa os blocos pelos cabeçalhos e por **Responder**. O nome repetido e a legenda da foto não são enviados ao Gemini como comentários. Uma menção dentro da mensagem mantém o autor do bloco. Se os nomes do cabeçalho divergirem, confira o texto antes de processar. O original fica salvo para consulta.
+
+Para uma live já importada com todos os registros sem perfil, abra **Importar comentários** e confira o texto salvo. Use **Reimportar comentários** para refazer a leitura. Essa operação consome cota de IA quando há perfis identificados e substitui as correções manuais após o sucesso. **Reprocessar** na Conferência preserva a leitura anterior.
+
+### Formato manual
+
 Exemplo fictício, em ordem de chegada.
 
 ```text

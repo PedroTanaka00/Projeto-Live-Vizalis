@@ -75,7 +75,7 @@ O botão **Atualizar dados** renova os indicadores e mantém os filtros. Com a p
 ## Importação de comentários com Gemini
 
 1. Entre em **Lives da equipe**. Abra uma live em [Importar comentários](http://127.0.0.1:8012/importar.html) ou crie uma nova. A integração usa a chave e o modelo configurados no servidor.
-2. Cole as mensagens em ordem cronológica. Use uma por linha, com o perfil antes dos dois-pontos. Um perfil isolado com arroba identifica a próxima mensagem. O limite da tela é de 150.000 caracteres.
+2. Cole as mensagens em ordem cronológica. O sistema reconhece os [blocos copiados do Instagram](Contextos/02-fluxo-live-interpretacao.md), com a legenda da foto, o nome do perfil, a mensagem e “Responder”. Para texto manual, use uma mensagem por linha como `@perfil: quero 2 BR123`. Um perfil isolado com arroba identifica a próxima mensagem. O limite da tela é de 150.000 caracteres.
 3. **Salvar rascunho** guarda o texto sem consultar o Gemini. Para interpretar, retire dados pessoais desnecessários, clique em **Processar comentários** e confirme. A operação usa a cota do Gemini. O servidor substitui os nomes dos perfis por números e procura ocultar contatos no texto livre. Outros dados escritos na mensagem ainda podem seguir para o Google.
 4. Acompanhe o progresso ou saia e volte à mesma live. O processo em segundo plano precisa estar ativo. Se a conexão falhar durante a leitura de um lote, a fila tenta novamente sem repetir os lotes já validados.
 5. Filtre os comentários por classificação, confira ambiguidades e abra **Conferir pedidos**. Os itens exibem código, variação, quantidade e a posição original do pedido na live. As mensagens sem perfil não geram pedidos automaticamente.
