@@ -1,48 +1,59 @@
-# Visão geral e arquitetura
+# 01 · Visão geral e arquitetura
 
-## Produto e objetivo
+[Índice](README.md) · [Próximo · Importação](02-fluxo-live-interpretacao.md)
 
-Vizalis Live Shop é um sistema web interno em português para organizar pedidos feitos nos comentários das lives de Instagram da Vizalis Semijoias. Hoje a equipe copia comentários para um documento e corrige códigos completos antes de importá-los. O produto pretende interpretar pedidos, agrupar e identificar clientes, consultar catálogo e estoque do Bling, aplicar prioridade cronológica, apresentar exceções e lista de espera e, após validação, criar pedidos de venda no Bling. Frete e negociação da espera ficam com a equipe.
+O Vizalis é uma aplicação web para uma equipe e uma loja. As pessoas trabalham nos mesmos cadastros e nas mesmas lives. O criador fica registrado para consulta. Cada pessoa entra com sua conta e recebe permissões de acordo com seu papel. A conexão com o Bling é compartilhada.
 
-O README da raiz é principalmente uma especificação de intenção. Não confunda objetivos como envio automático sem intervenção com o estado atual efetivamente conectado na interface.
+## Tecnologias em uso
 
-## Componentes
+| Camada | Implementação | Onde começar |
+| --- | --- | --- |
+| Interface | HTML, CSS e JavaScript sem framework. Páginas independentes e scripts carregados com `defer` | [front-end](../front-end/README.md) |
+| Aplicação | Python 3.12 e Django 5.2.20. Rotas de páginas, API JSON, sessões e regras de negócio | [config/urls.py](../back-end/config/urls.py) e [dependências](../back-end/requirements.txt) |
+| Banco | PostgreSQL com o ORM do Django e o driver psycopg 3. No desenvolvimento há uma instância local. Em produção o banco fica no Neon | [modelos da loja](../back-end/loja/models.py) |
+| Processamento | Um processo Python chamado **worker** busca tarefas persistidas no PostgreSQL | [fila.py](../back-end/infra/fila.py) |
+| Interpretação | Chamadas HTTPS do servidor à API do Google Gemini. O resultado é uma lista de eventos validada em Python | [interpretador.py](../back-end/loja/importacao/interpretador.py) |
+| ERP | API v3 do Bling com OAuth. Fornece contatos, catálogo, preços, saldos, situações e operações de venda | [integrações](../back-end/loja/integracoes) |
+| Publicação | Uma imagem Docker no Render. Waitress atende o Django via WSGI e WhiteNoise entrega recursos estáticos | [Dockerfile](../back-end/Dockerfile) e [render_start.py](../back-end/render_start.py) |
 
-```text
-Navegador React / TanStack Router + Query
-  ├─ Supabase Auth: login, cadastro e sessão
-  ├─ API Laravel /api/v1: maioria das leituras, edição e processamento
-  │    ├─ JWT do usuário → Supabase PostgREST + RLS
-  │    ├─ Gateway de IA da Lovable → eventos de comentários
-  │    └─ Bling API v3 → consultas e envio condicionado
-  └─ TanStack Server Functions legadas: parte das configurações Bling
-         └─ callback OAuth publicado em rota TanStack
+As referências do projeto anterior a React, TanStack, PHP/Laravel, Supabase e Lovable são históricas. O fluxo atual dispensa esses serviços e ferramentas, inclusive para autenticação, banco, IA e compilação da interface.
+
+## Como os componentes se comunicam
+
+```mermaid
+flowchart TD
+    A["Navegador da equipe"] -->|"HTML e API na mesma origem"| B["Django via Waitress"]
+    B -->|"Sessões, cadastros e tarefas"| C[("PostgreSQL")]
+    D["Worker Django"] -->|"Reserva tarefas e grava resultados"| C
+    D -->|"Interpreta comentários"| E["Google Gemini"]
+    D -->|"Catálogo, estoque e vendas autorizadas"| F["Bling"]
+    B -->|"Autorização, testes e busca de contatos"| F
+    B -->|"Teste administrativo"| E
+    D -->|"Recuperação de senha, quando configurada"| G["SMTP"]
 ```
 
-O React utiliza Vite, Tailwind, componentes Radix/shadcn em `src/components/ui/`, TanStack Start/Router/Query e clientes em `src/lib/api-client.ts` e `src/lib/queries.ts`. `src/routes/` contém rotas por arquivo; `src/routeTree.gen.ts` é gerado e não deve ser editado manualmente. `src/components/app-shell.tsx` organiza navegação e `ui-bits.tsx` reúne componentes e seleção de live. O projeto ainda usa `@lovable.dev/vite-tanstack-config` no build.
+O navegador pede a página ao Django. [config/urls.py](../back-end/config/urls.py) verifica a sessão antes de devolver o HTML. WhiteNoise publica os recursos de `css/`, `js/` e `assets/`. O cliente [api.js](../front-end/js/api.js) chama `/api/v1/` na mesma origem, com cookies de sessão e proteção CSRF nas gravações.
 
-O backend em `backend/` é Laravel 13, com API versionada em `routes/api.php`, controllers e validação em `app/Http/`, e regras em `app/Services/`. O Supabase continua responsável pela autenticação e pelos dados de domínio. A maioria das operações usa PostgREST com a chave publicável e o bearer do usuário; a conexão Bling sem policies exige acesso privilegiado restrito ao servidor.
+**Em uma consulta simples**, como abrir o painel, o Django lê os dados e responde na própria requisição. **Em uma operação demorada**, como interpretar uma live, registra uma tarefa e devolve o andamento. O navegador pode ser fechado. Quando a pessoa volta, a página consulta o progresso salvo. O trabalho avança enquanto houver um worker ativo.
 
-## Migração em andamento
+## Responsabilidades do código
 
-A tela de importação usa Laravel para criar/preparar, interpretar e finalizar. Conferência usa Laravel para editar, resolver e enviar; clientes, painel, histórico e espera também consultam endpoints Laravel. As Server Functions TypeScript de pipeline permanecem em `src/lib/liveshop.functions.ts` e sua lógica em `src/lib/liveshop/pipeline.server.ts`, mas não são chamadas pelo fluxo atual de importação/conferência.
+Os caminhos abaixo partem de [back-end](../back-end).
 
-Configurações ainda usa Server Functions TypeScript para iniciar/desconectar OAuth, executar testes Bling e ativar modo automático; status Bling, retorno ao modo teste, equipe e logs usam Laravel. Laravel possui seu próprio início/callback OAuth, mas isso não muda por si só o callback estável publicado nem implica que ele esteja em uso. Leia `backend/docs/FRONTEND_MIGRATION_AUDIT.md` e confirme imports/rotas atuais antes de remover qualquer legado.
-
-Existem versões TypeScript e PHP de parser, reducer e alocador. Os testes e auditorias registram semelhanças, mas há diferenças de agrupamento de pedidos: veja [divergências](09-divergencias-cuidados.md). Os dois clientes de IA usam o gateway da Lovable no servidor; sua operação real depende das configurações e credenciais do projeto.
-
-## Navegação pelo repositório
-
-| Local | Responsabilidade |
+| Módulo | Responsabilidade |
 | --- | --- |
-| `src/routes/_authenticated/` | Telas autenticadas, cada uma com suas queries e mutações. |
-| `src/routes/auth.tsx`, `reset-password.tsx` | Acesso, cadastro e recuperação de senha. |
-| `src/lib/liveshop/` | Regras puras TS e integrações/fluxo de servidor anterior. |
-| `src/integrations/supabase/` | Clientes, middleware de autenticação e tipos; há arquivos gerados. |
-| `backend/app/Services/LiveShop/` | Parser, reducer, interpretação, processamento, alocação, identidade e lock PHP. |
-| `backend/app/Services/Bling/` | OAuth, armazenamento cifrado, cliente de leitura e envio de pedidos PHP. |
-| `backend/app/Services/Gemini/` | Interpretação estruturada no servidor PHP. |
-| `drizzle/migrations/` | Histórico de schema examinado; mudanças são gerenciadas pelo Lovable. |
-| `src/test/`, `backend/tests/` | Testes TypeScript e PHP. |
+| [config](../back-end/config) | Ambientes, rotas, proteção das páginas, cabeçalhos e tratamento de falhas |
+| [contas](../back-end/contas) | Usuários, aprovação, sessão, limite de tentativas e recuperação de senha |
+| [loja/lives](../back-end/loja/lives) | Criação, rascunho, histórico, indicadores e regras de arquivamento |
+| [loja/importacao](../back-end/loja/importacao) | Separação das mensagens, lotes para a IA, aplicação dos eventos e publicação da conferência |
+| [loja/clientes](../back-end/loja/clientes) | Cadastro, busca, contatos do Bling e vínculo permanente de perfis |
+| [loja/conferencia](../back-end/loja/conferencia) | Catálogo, alocação do saldo, edição, revisão e cálculo de exceções |
+| [loja/integracoes](../back-end/loja/integracoes) | Cliente HTTP, autorização, renovação de tokens, testes e modo de operação |
+| [loja/vendas](../back-end/loja/vendas) | Validação, envio, recuperação por referência e atualização de situação |
+| [infra](../back-end/infra) | Fila, sinal do worker, auditoria, criptografia e diagnóstico |
 
-Não há prova, neste repositório, de quais versões, secrets, conexão ou dados estão atualmente implantados. Confira o ambiente antes de inferir seu estado.
+## Onde uma mudança deve ser feita
+
+Para alterar, por exemplo, o cálculo de uma quantidade parcial, comece em [alocacao.py](../back-end/loja/conferencia/alocacao.py). Verifique como [consultas.py](../back-end/loja/lives/consultas.py) soma as unidades, como [regras.py](../back-end/loja/vendas/regras.py) limita a venda e como [a fila na tela](../front-end/js/lista-espera.js) exibe o restante. Exercite os testes de conferência, painel e vendas. O simulador JavaScript tem regras próprias e deve ser revisado separadamente.
+
+O [guia de operação](08-ambiente-testes-operacao.md) mostra como iniciar o conjunto e verificar a versão publicada. O [mapa de dados](07-dados-api.md) detalha as relações e as rotas.

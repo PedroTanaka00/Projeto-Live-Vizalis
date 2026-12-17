@@ -1,37 +1,65 @@
-# Estoque, pedidos e lista de espera
+# 03 · Conferência, estoque, pedidos e espera
 
-## Resolução de produtos
+[Índice](README.md) · [Próximo · Telas](04-telas-navegacao.md)
 
-Após interpretar comentários, `LiveProcessingService::resolveExisting` lê itens não bloqueados, obtém token Bling e busca códigos distintos. `BlingApiClient` consulta produtos em lotes de 40; produtos com formato `V` exigem consulta de variações. A correspondência da variação normaliza caracteres e procura texto no nome/rótulo; só aceita um resultado único. Produto ausente vira `nao_encontrado`, variação sem correspondência única vira `variacao`.
+**Cada perfil tem seu próprio pedido em cada live.** Se uma cliente usa dois perfis na mesma transmissão, a equipe vê dois pedidos. O vínculo permite identificar a cliente sem unir as duas posições de compra.
 
-Os saldos são consultados por ID de produto/variação; o cliente prefere `saldoVirtualTotal`, depois `saldoFisicoTotal` e usa zero se ausente. Campos e comportamento dependem da resposta efetiva do Bling: testes simulados não substituem homologação. Sem conexão, itens recebem `sem_bling`; numa falha de consulta, `erro_bling`. O sistema não inventa catálogo nem estoque para esses casos.
+## Como conferir uma live
 
-## Alocação e prioridade
+1. Aguarde a consulta de estoque e confira a data da leitura. Se o Bling foi conectado depois da importação, use **Reprocessar**.
+2. Em **Exceções**, vincule o perfil à cliente com contato no Bling. Revise código, variação, quantidade e avisos de possível duplicidade. Confira se uma repetição significava uma compra adicional antes de alterar o total.
+3. Em **Ambíguos**, inclua os itens que faltarem e depois clique em **Marcar como revisado**. Adicionar item e concluir a revisão são ações independentes. Para mensagens sem autor, confirme o perfil antes de associar a compra.
+4. Em **Lista de espera**, abra **Ver fila** para entender quem recebeu saldo e quanto falta. A equipe decide como negociar a espera.
+5. Confira novamente os totais e o que mudou após as correções. Se a venda estiver liberada, revise a seleção inteira antes de confirmar.
 
-`StockAllocator.php` e `allocate.ts` ordenam itens por `firstSeq` com desempate estável. Para cada chave de estoque (ID da peça/variação no Bling), distribuem o saldo disponível inteiro, sem contar uma unidade duas vezes dentro desse cálculo:
+Uma linha incluída a partir de um comentário ambíguo herda a posição desse comentário. A inclusão avulsa vai para o fim. Editar preserva a prioridade. A lógica fica em [edicao.py](../back-end/loja/conferencia/edicao.py).
 
-- `atendido`: quantidade integral disponível.
-- `parcial`: parte disponível; recebe posição de espera para o restante e gera exceção no pedido.
-- `espera`: nenhum saldo; recebe posição sequencial na espera.
+## Consulta de produtos e saldos
 
-Alterações do reducer mantêm a sequência inicial da linha. A lista é derivada do cálculo local de uma live, não é reserva no Bling nem coordenação garantida entre lives/processos externos. Ao recalcular, estoque e vínculos são consultados novamente. Verificar efeitos de itens já bloqueados e de operações externas antes de alterar a estratégia de alocação.
+[fluxo.py](../back-end/loja/conferencia/fluxo.py) agenda `resolver_estoque` após a interpretação ou uma alteração com itens abertos e conexão disponível. A publicação verifica a reserva, a versão e a autorização usada na consulta.
 
-## Formação dos pedidos
+- [catalogo.py](../back-end/loja/conferencia/catalogo.py) consulta códigos e IDs de saldo em lotes de até 40. Em produtos com variações, busca os detalhes e exige uma única opção ativa compatível com o rótulo, nome ou código indicado.
+- Cada peça resolvida recebe o ID do produto ou da variação, nome e preço. A variação só herda o preço do produto pai quando a resposta indica essa herança. Preço ausente ou negativo exige correção.
+- O cálculo usa `saldoVirtualTotal`, inclusive quando vale zero. Se ausente, tenta `saldoFisicoTotal`. Uma leitura válida sem saldo informado para a peça resulta em zero. Uma falha na consulta gera um aviso próprio.
+- `pendente` indica consulta por concluir. `sem_bling`, `erro_bling`, `nao_encontrado` e `variacao` exigem verificar conexão, resposta, código ou escolha da variação. Nenhum desses estados comprova falta de estoque.
 
-O Laravel atual usa `OrderIdentity.php`: grupo `h:<instagram>` e chave determinística contendo UUID completo da live e hash do perfil. Assim, dois perfis ligados à mesma cliente geram grupos distintos. O TypeScript legado agrupava por cliente; a instrução da raiz menciona identidade por live+cliente. A diferença precisa de decisão contextual antes de ser alterada; veja [09](09-divergencias-cuidados.md).
+## Prioridade e exemplo de cálculo
 
-Cada grupo consulta o vínculo de perfil e o cadastro da cliente. Exceções incluem cliente não identificada ou sem contato Bling, código não encontrado, variação não identificada, quantidade parcial, Bling indisponível, possível duplicidade não resolvida e comentário ambíguo não resolvido. Se houver exceções, o pedido é `excecao`; sem exceção e com ao menos um item integralmente atendido, `valido`; caso contrário, `espera`. Total soma quantidades alocadas dos itens `atendido` multiplicadas pelo preço. Itens `espera` não geram compra por si só. Frete não é automatizado.
+[alocacao.py](../back-end/loja/conferencia/alocacao.py) separa os saldos pelo ID do produto ou variação no Bling. A ordem usa `primeira_sequencia`, depois criação do item e UUID. Antes de redistribuir, desconta as unidades alocadas a pedidos protegidos. Essa regra pode reduzir a disponibilidade exibida quando a baixa já aparece no saldo do ERP.
 
-`resolve` mantém pedidos `enviado`/`enviando` e itens bloqueados, e recria os demais grupos. A atualização envolve diversas chamadas e não é transacional. A conferência permite corrigir, excluir, incluir item, confirmar duplicidade, resolver comentário ou vincular cliente e então chama `resolve`.
+Exemplo fictício com três unidades disponíveis da mesma peça a R$ 20,00. Os perfis estão identificados e não há outras pendências.
 
-## Envio
+| Ordem | Solicitadas | Alocadas | Faltam | Item | Posição na espera | Valor no total |
+| --- | ---: | ---: | ---: | --- | --- | ---: |
+| 1ª | 2 | 2 | 0 | `atendido` | — | R$ 40,00 |
+| 2ª | 3 | 1 | 2 | `parcial` | 1ª | R$ 0,00 |
+| 3ª | 1 | 0 | 1 | `espera` | 2ª | R$ 0,00 |
 
-Na conferência, o botão aparece quando o modo está `automatico`, validado, e há pedidos `valido` ou `erro`. Ele chama `POST /api/v1/orders/{id}/send` sequencialmente. O endpoint exige também `BLING_ORDER_WRITES_ENABLED=true` no backend. O padrão documentado no `.env.example` é `false`. A importação não aciona esse botão nem faz envio automático: o texto de algumas telas descreve o objetivo futuro, não o fluxo atual.
+A fila tem **duas linhas e três unidades faltantes**. O painel registra duas peças integralmente atendidas. A linha parcial deixa o segundo pedido em exceção. A posição na fila informa a prioridade dentro da live. Não há reserva no ERP, transferência automática para outra live ou aviso automático à cliente.
 
-`OrderSendingService.php` faz claim condicional de `valido`/`erro` para `enviando`, valida cliente e itens, procura previamente no Bling pelo `numeroLoja` correspondente à chave idempotente e reutiliza um pedido encontrado ou cria um novo pedido de venda. Tenta aplicar a situação configurada; registra ID, status, tentativa e bloqueia os itens. Se a situação falhar, o pedido pode ficar como `enviado` com erro/sinalização da situação. Falhas são registradas como `erro` quando possível. O claim e a consulta anterior reduzem duplicações, mas não provam atomicidade entre Bling e Supabase ou comportamento do provedor em todos os cenários de falha.
+## Como se forma o estado do pedido
 
-Código relacionado: `backend/app/Services/Bling/OrderSendingService.php`, `BlingOrderWriter.php`, `backend/tests/Feature/OrderSendApiTest.php` e `src/routes/_authenticated/conferencia.tsx`.
+- `excecao` prevalece quando faltam cliente ou contato, há comentário ambíguo, duplicidade pendente, item parcial, problema de consulta ou total inválido.
+- `valido` exige pelo menos uma linha integralmente atendida e ausência de exceções. Pode haver outra linha inteiramente em espera. Só as linhas `atendido` compõem o total e seguem para a venda.
+- `espera` indica que nenhuma linha foi integralmente atendida e não restou outra exceção. Sem itens e sem ambiguidades, o grupo aberto é removido no recálculo.
+- `enviando`, `enviado` e `erro` registram o ciclo de envio. Uma criação incerta permanece protegida mesmo quando aparece em falhas.
 
-## Lista de espera
+## Do clique à confirmação no Bling
 
-`lista-espera.tsx` consulta itens e clientes, agrupa atendidos/parciais/em espera por ID Bling ou fallback código/variação, apresenta situação, clientes e posição. É informativa e persiste como parte dos dados da live, sem transferência automática, alterações no Bling, envio de mensagem ou negociação. Itens sem consulta de estoque não devem ser apresentados como disponibilidade real.
+As [condições de liberação](06-integracao-bling.md) são verificadas no servidor. O modo automático continua exigindo confirmação na Conferência.
+
+1. [envio.js](../front-end/js/envio.js) apresenta uma ação individual ou um lote com os pedidos elegíveis da live, inclusive fora do filtro visível. As situações pendentes são tratadas individualmente.
+2. [api.py](../back-end/loja/vendas/api.py) confere a versão da live, a revisão de cada pedido, o acesso e a seleção completa antes de enfileirar. Usa contato, itens, quantidades e preços do banco. Uma seleção inválida impede o agendamento do lote.
+3. [fluxo.py](../back-end/loja/vendas/fluxo.py) processa cada pedido em ordem e salva o progresso. A chave estável combina o UUID da live e o SHA-256 do perfil normalizado. Ela é enviada em `numeroLoja` e pesquisada por `numerosLojas[]` antes de criar uma venda.
+4. [bling.py](../back-end/loja/vendas/bling.py) só reaproveita uma venda compatível com a referência, o contato e o total dos produtos. Antes de criar, consulta o saldo novamente. A data da nova venda é a data local do envio.
+5. A identificação da venda e o bloqueio dos itens são gravados antes de uma eventual mudança de situação. Uma falha em outro pedido preserva os sucessos do lote.
+
+| Resultado | Próxima ação |
+| --- | --- |
+| Saldo mudou ou houve recusa explícita | Confira o motivo, corrija, reprocesse quando necessário e revise o pedido antes de confirmar de novo. |
+| A criação ficou sem resposta conclusiva | Use **Localizar venda no Bling**. Com `criacao_incerta` o servidor apenas consulta a referência. Se houver divergência, confira a venda no ERP. |
+| Venda confirmada com `SITUACAO_PENDENTE` | Use **Atualizar situação no Bling**. O servidor confere a situação existente antes de solicitar a mudança. Preserve o pedido enviado. |
+
+[regras.py](../back-end/loja/vendas/regras.py) permite concluir a live quando existe pelo menos um pedido enviado, todos estão enviados sem erro e não há ambiguidades por revisar. Um pedido exclusivamente em espera ainda impede essa condição. Arquivamento é uma ação separada no Histórico.
+
+**Testes de referência** · [Conferência](../back-end/loja/test_conferencia.py) e [vendas](../back-end/loja/test_vendas.py).

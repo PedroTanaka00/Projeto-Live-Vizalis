@@ -1,33 +1,54 @@
-# Telas e navegação
+# 04 · Telas e navegação
 
-As rotas autenticadas ficam em `src/routes/_authenticated/`; layout, menu e ações globais estão em `src/components/app-shell.tsx`. TanStack Query usa as chaves e chamadas em `src/lib/queries.ts`; `api-client.ts` envia bearer Supabase para `VITE_API_BASE_URL/api/v1`. O parâmetro de busca `live` seleciona a live em Importar, Conferência e Lista de Espera. Verifique estados de erro e carregamento no código de cada tela ao modificá-la.
+[Índice](README.md) · [Próximo · Contas e clientes](05-clientes-autenticacao.md)
 
-| Tela | Arquivo e comportamento |
+Os arquivos HTML ficam diretamente em [front-end](../front-end). Abra o [site publicado](https://vizalis-live.onrender.com/) ou o [servidor local](http://127.0.0.1:8012/) para usar as funções conectadas. Os links para arquivos abaixo abrem o código no repositório.
+
+## Mapa das 13 páginas
+
+| Página | O que a pessoa faz | JavaScript principal em `front-end/js/` |
+| --- | --- | --- |
+| [login.html](../front-end/login.html) | Entra por e-mail e senha, acessa o cadastro ou solicita recuperação | `acesso.js` |
+| [cadastro.html](../front-end/cadastro.html) | Informa nome, e-mail, senha e confirmação. O servidor define o papel | `acesso.js` |
+| [aguardando-aprovacao.html](../front-end/aguardando-aprovacao.html) | Verifica a aprovação manualmente ou a cada 30 segundos com a página visível | `acesso.js` |
+| [recuperar-senha.html](../front-end/recuperar-senha.html) | Solicita o link de recuperação | `acesso.js` |
+| [redefinir-senha.html](../front-end/redefinir-senha.html) | Abre o link recebido e define a nova senha | `acesso.js` |
+| [index.html](../front-end/index.html) | Dashboard com período, indicadores, distribuição de pedidos, pendências, espera e lives | `dashboard.js` e `lives.js` |
+| [nova-live.html](../front-end/nova-live.html) | Informa título e data. Ao salvar, segue para a importação da live criada | `nova-live.js` |
+| [importar.html](../front-end/importar.html) | Salva o texto, processa, acompanha o andamento e filtra o resultado | `importar.js` e `importacao.js` |
+| [conferencia.html](../front-end/conferencia.html) | Confere pedidos, revisa ambiguidades, ajusta itens, identifica clientes e confirma o envio quando liberado | `conferencia.js`, `conferencia-api.js`, `itens.js`, `vinculos.js` e `envio.js` |
+| [lista-espera.html](../front-end/lista-espera.html) | Consulta a prioridade por produto ou variação e o saldo que falta a cada perfil | `lista-espera.js` e `conferencia-api.js` |
+| [clientes.html](../front-end/clientes.html) | Busca, cadastra e edita clientes, associa contatos e resolve perfis sem vínculo | `clientes.js` e `vinculos.js` |
+| [historico.html](../front-end/historico.html) | Localiza transmissões, abre resumos e atividades, edita dados, arquiva e restaura lives | `historico.js` e `lives.js` |
+| [configuracoes.html](../front-end/configuracoes.html) | Alterna entre Integrações (`#bling`), Equipe (`#equipe`) e Atividades (`#logs`) conforme o acesso | `configuracoes.js` e `integracoes.js` |
+
+## Navegação e aparência
+
+- O Django atende `/` e `/index.html` pelo mesmo painel. Importação, Conferência e Lista de espera usam `?live=` seguido do UUID da transmissão para abrir a mesma live.
+- [interface.js](../front-end/js/interface.js) monta o menu lateral, os diálogos, o sino, a busca e os avisos. O menu recolhido mostra ícones e se expande por interação. **Ctrl+K** abre a busca rápida. [conta.js](../front-end/js/conta.js) carrega a sessão e oferece alteração de senha e saída.
+- Os scripts compartilham o objeto `VZ`. Ao adicionar uma dependência, confira a ordem dos elementos `script defer` em cada página que a utiliza.
+- [global.css](../front-end/css/global.css) define cores, tipografia, barra e menu. [componentes.css](../front-end/css/componentes.css) reúne componentes comuns. [operacao.css](../front-end/css/operacao.css), [dashboard.css](../front-end/css/dashboard.css) e [acesso.css](../front-end/css/acesso.css) tratam as respectivas telas.
+- A identidade visual usa [logo-vizalis.png](../front-end/assets/imagens/logo-vizalis.png), [simbolo.svg](../front-end/assets/imagens/simbolo.svg) e [favicon.svg](../front-end/assets/imagens/favicon.svg). Confira a imagem branca na área de acesso, a marca na navegação e o ícone da aba ao trocar a arte.
+
+## Como interpretar o Dashboard
+
+O servidor calcula os indicadores em [consultas.py](../back-end/loja/lives/consultas.py) e [painel.py](../back-end/loja/lives/painel.py). São números operacionais do Vizalis. Para conferir faturamento, consulte o ERP.
+
+| Indicador | Critério |
 | --- | --- |
-| Entrar/criar conta/esqueci senha | `src/routes/auth.tsx`. Supabase Auth por e-mail/senha, cadastro com nome, confirmação quando exigida e envio de link de recuperação. |
-| Redefinir senha | `src/routes/reset-password.tsx`. Reage à sessão/evento de recuperação e chama `updateUser`; campo exige mínimo de oito caracteres na UI. |
-| Aguardando aprovação | `route.tsx` autenticada consulta `/me`; sessão sem papel vê mensagem, opção de verificar novamente e sair. Usuário sem sessão vai para `/auth`. |
-| Dashboard | `dashboard.tsx` consulta lives, todos os itens/pedidos e configurações; calcula indicadores no navegador e mostra cinco lives recentes com links para conferência. Contagens são agregações do estado armazenado, não auditoria financeira do Bling. |
-| Nova Live | `nova-live.tsx`: título, data e criação via `POST /lives`; sucesso abre Importar com a live criada. |
-| Importar comentários | `importar.tsx`: seleciona live, mostra texto salvo, recebe comentários, executa `prepare` → chunks → `finalize`, apresenta progresso, resumo e comentários classificados. Não dispara envio. |
-| Conferir pedidos e exceções | `conferencia.tsx`: mostra exceções, válidos, enviados e apenas espera; reprocessa, vincula cliente, cria/edita/remove itens, confirma duplicidade e marca comentário ambíguo como revisado. No modo automático validado expõe envio manual em lote via endpoint Laravel. |
-| Lista de espera | `lista-espera.tsx`: agrupa itens por produto/variação e exibe atendidas e aguardando por live; não negocia nem altera estoque. |
-| Clientes | `clientes.tsx`: lista e filtra cadastros e perfis, mostra perfis ainda não vinculados a partir dos itens, permite associar e remover vínculos. |
-| Histórico | `historico.tsx`: calcula números por live a partir de itens e pedidos; busca contagem de comentários por live e abre comentários, pedidos e espera. |
-| Configurações e Bling | `configuracoes.tsx`: modo, estado OAuth, conectar/desconectar, cinco testes, administração de equipe e últimas 30 operações. Fluxo misto Laravel/Server Functions; detalhes abaixo. |
+| Pedidos processados | Total de pedidos menos os que estão exclusivamente em `espera` |
+| Clientes atendidas | Perfis distintos com ao menos um item `atendido` em cada live. Um perfil presente em duas lives pode contar duas vezes no período |
+| Peças atendidas | Soma das unidades das linhas integralmente atendidas. As alocações parciais ficam fora dessa soma |
+| Exceções e falhas | `excecao` agrega os pedidos em `erro`. O atalho de falhas permite isolá-los sem somá-los de novo |
+| Pendências | Exceções, ambiguidades sem perfil ainda abertas e vendas já enviadas com situação pendente |
+| Espera | `espera` conta linhas com posição. `faltantes` soma quantidade solicitada menos alocada nessas linhas |
 
-## Conferência e identificação
+O período de 7, 30 ou 90 dias inclui hoje e compara com o intervalo anterior de igual duração. Usa a data da transmissão em `America/Sao_Paulo`. **Todo o período** inclui datas futuras. O sino acompanha todas as lives ativas. As arquivadas ficam fora dos indicadores.
 
-`LinkCustomerDialog` pesquisa contatos reais no Bling pela API Laravel, permite escolher cliente já salva ou cadastrar apenas nome. Um cadastro só com nome continua sem contato Bling, portanto não habilita envio. Um perfil pode ser associado permanentemente a uma cliente; uma cliente pode ter vários perfis. Alterações na conferência chamam `resolve` depois da mutação, mantendo o conteúdo manual. Itens bloqueados não podem ser editados/removidos pelos endpoints de edição.
+**Ver histórico** carrega o intervalo selecionado. Combine os filtros e abra os três pontos da live para consultar atividades ou retomar o trabalho. Aguarde o fim de qualquer operação antes de arquivar. Lives concluídas podem ser arquivadas. Para rascunhos e lives com erro, o arquivamento exige que não haja pedidos. Restaurar preserva o estado anterior.
 
-Na lista de comentários ambíguos, a interface oferece adicionar um ou mais itens e marcar o comentário como revisado. A criação de item e a marcação do comentário são operações separadas; adicionar um item não encerra automaticamente a revisão. A conferência distingue envios confirmados, ignorados e falhas, e informa falhas de carregamento em vez de mostrá-las como ausência de pedidos.
+## Demonstração e dados compartilhados
 
-## Configurações em detalhe
+Em **Lives da equipe → Abrir demonstração**, a aba passa a mostrar lives de exemplo. [dados.js](../front-end/js/dados.js) e [demonstracao.js](../front-end/js/demonstracao.js) salvam os exemplos no `localStorage` do navegador. A escolha da demonstração é registrada no `sessionStorage` da aba por [lives.js](../front-end/js/lives.js). [interpretacao.js](../front-end/js/interpretacao.js) e [regras.js](../front-end/js/regras.js) simulam pedidos e estoque no navegador. Para sair, escolha **Demonstração → Voltar às lives da equipe**.
 
-Os testes são autenticação, clientes, produtos, estoque e situação de vendas; produto/estoque recebem um código real. A tela mostra resultados de `app_settings.test_results`; testes fazem consultas reais quando acionados e registram resultado. Admin pode gerenciar acesso da equipe, conexão e modo; membros comuns podem consultar informações permitidas. O modo teste consulta serviços configurados, mas não deve criar pedido nem alterar estoque. O modo automático só pode ser ativado pela função legada após os cinco testes e conexão; a escrita Laravel tem flag adicional.
-
-O status Bling vem de Laravel, enquanto iniciar OAuth, desconectar, testes e ativação automática usam funções TanStack. Voltar ao modo teste, equipe e logs usam Laravel. Não supor que o callback Laravel é o callback publicado. O texto visual que diz que pedidos seguem sozinhos ou são criados sem aprovação individual não descreve o fluxo atual da importação.
-
-## Indicadores
-
-No dashboard, lives são o total das lives retornadas; pedidos processados excluem `espera`; clientes atendidas são pares live/perfil com item `atendido`; peças atendidas somam `allocated_qty` apenas desses itens. Sem estoque e espera são derivados de `wait_position`; exceções incluem `excecao`/`erro`; enviados contam status `enviado`. Histórico usa cálculos próprios, inclusive soma de quantidades pedidas. Portanto esses números não são sinônimo de vendas faturadas ou de totais do ERP.
+**Ao explorar pelo servidor, trate Clientes, busca e integrações como operações reais.** Confirmar um vínculo na Conferência pode alterar o cadastro compartilhado. Testar o Gemini pode consumir cota. Para apenas conhecer a tela, use exemplos fictícios e feche os diálogos sem confirmar alterações. Abrir o arquivo HTML diretamente oferece apenas as funções locais disponíveis.

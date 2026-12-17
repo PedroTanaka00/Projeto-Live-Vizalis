@@ -1,28 +1,39 @@
-# Contexto do Vizalis Live Shop
+# Vizalis Live Shop · contexto do projeto
 
-Este diretório é um mapa de trabalho para pessoas e agentes que precisem entender e alterar o projeto. Retrata o código local examinado em 15/12/2026; não comprova o estado do ambiente publicado, dos dados remotos ou das integrações. Leia o código e as instruções atuais antes de implementar: documentação é um retrato, não uma fonte superior ao código ou às instruções do usuário.
+O Vizalis organiza as compras que a equipe recebe nos comentários das lives de Instagram da Vizalis Semijoias. A equipe cola as mensagens em ordem de chegada, confere a identificação de cada cliente e decide quais pedidos enviar ao Bling. A lista de espera ajuda a acompanhar as peças que faltaram.
 
-## Ordem de leitura
+**Referência da revisão** · 17/12/2026 · código da `master` em `3428cd3`. A pasta descreve a implementação em Python e Django que atende o [site publicado](https://vizalis-live.onrender.com/). Para usar o sistema no dia a dia, consulte também o [manual da raiz](../README.md).
 
-1. [Visão geral e arquitetura](01-visao-geral-arquitetura.md): objetivo, componentes, caminhos ativos e legado.
-2. [Fluxo da live e interpretação](02-fluxo-live-interpretacao.md): importação, parser, IA, eventos, redução e finalização.
-3. [Estoque, pedidos e espera](03-estoque-pedidos-espera.md): alocação, exceções, identidade e envio.
-4. [Telas e navegação](04-telas-navegacao.md): cada tela, suas ações e fontes de dados.
-5. [Clientes e autenticação](05-clientes-autenticacao.md): acesso, equipe, vínculo de perfis e RLS.
-6. [Integração Bling](06-integracao-bling.md): OAuth, tokens, consultas, limites e escrita.
-7. [Dados e API](07-dados-api.md): entidades, permissões e endpoints Laravel.
-8. [Ambiente, testes e operação](08-ambiente-testes-operacao.md): variáveis, comandos, cobertura e limites.
-9. [Divergências e cuidados](09-divergencias-cuidados.md): diferenças entre intenção, instruções, código e validação.
+## Da live à venda
 
-## Regras para continuar o trabalho
+1. **Entrar e criar a live.** Uma conta aprovada informa título e data. A equipe compartilha a transmissão e pode retomar o rascunho pelo Histórico.
+2. **Importar.** A ordem do texto define a prioridade. Salvar mantém o rascunho. Processar inicia uma tarefa no servidor que interpreta as mensagens com o Gemini e aplica as regras da loja.
+3. **Conferir.** O sistema agrupa os itens por live e perfil do Instagram. Com o Bling conectado, consulta catálogo, preços e saldos. A equipe confere os códigos, vincula as clientes e resolve ambiguidades.
+4. **Revisar a espera.** A fila separa as peças por produto ou variação. Um atendimento parcial exige revisão. A equipe negocia a espera e o frete.
+5. **Enviar quando liberado.** Uma pessoa confirma o pedido ou o lote na Conferência. A fila do servidor consulta a referência da venda, verifica o saldo e registra o resultado de cada pedido. O Histórico preserva a consulta posterior.
 
-- Leia `AGENTS.md` na raiz e as instruções específicas da área, inclusive `backend/AGENTS.md`. As instruções mais recentes do usuário têm precedência quando aplicáveis. Não reescreva histórico publicado conectado ao Lovable.
-- O bloco Lovable da raiz reserva mudanças de banco (`supabase/migrations/` e `drizzle/`) ao Lovable; não edite arquivos gerados, não coloque segredos no repositório ou navegador e mantenha chamadas de IA no gateway Lovable. O código atual contém divergências documentadas; não as interprete como autorização para ignorar as regras.
-- Estoque, prioridade, deduplicação e idempotência são regras críticas. Preserve testes e as implementações relevantes de ambos os runtimes enquanto coexistirem.
-- Nunca apresente dados fictícios como dados reais. Não afirme que uma integração funciona em produção apenas porque código ou testes simulados existem.
-- Antes de ativar automação, criar pedidos reais, mudar credenciais, callback ou banco remoto, entenda o escopo autorizado e valide o ambiente adequado.
-- Ao mudar comportamento, atualize os documentos afetados com a data, referências e distinção entre implementação e validação. Não copie segredos nem dados reais de clientes para cá.
+> **Situação da publicação na data da revisão**
+>
+> O site roda no Render e usa PostgreSQL no Neon. As credenciais do Gemini e do aplicativo Bling foram cadastradas no servidor. A autorização da loja e o resultado dos cinco testes devem ser conferidos em **Configurações → Integrações**. O envio de vendas reais foi mantido desativado. Veja [como verificar cada etapa](06-integracao-bling.md).
 
-## Outras fontes
+## Onde encontrar cada assunto
 
-O `README.md` da raiz descreve os objetivos originais do produto; `roadmap.md` lista pendências. `backend/docs/PROGRESS.md`, `FRONTEND_MIGRATION_AUDIT.md` e `PIPELINE_EQUIVALENCE_AUDIT.md` registram decisões e validações de ciclos anteriores. São históricos e podem conter etapas já superadas ou conclusões anteriores ao estado do código.
+| Preciso entender… | Documento |
+| --- | --- |
+| Linguagens, responsabilidades, comunicação e hospedagem | [01 · Arquitetura](01-visao-geral-arquitetura.md) |
+| Texto de entrada, Gemini, prioridade e correções | [02 · Importação e interpretação](02-fluxo-live-interpretacao.md) |
+| Alocação, exceções, totais e prevenção de venda duplicada | [03 · Pedidos e espera](03-estoque-pedidos-espera.md) |
+| Páginas, botões, scripts, painel e demonstração | [04 · Telas e navegação](04-telas-navegacao.md) |
+| Aprovação, senha, permissões e vínculo com o Instagram | [05 · Contas e clientes](05-clientes-autenticacao.md) |
+| Autorização, testes, modos e falhas do Bling | [06 · Integração com o Bling](06-integracao-bling.md) |
+| Modelos, relações, estados e rotas HTTP | [07 · Dados e API](07-dados-api.md) |
+| Como rodar localmente, testar, publicar e diagnosticar | [08 · Ambientes e operação](08-ambiente-testes-operacao.md) |
+| Limites conhecidos, decisões de produto e validações pendentes | [09 · Cuidados de manutenção](09-divergencias-cuidados.md) |
+
+## Três decisões que evitam retrabalho
+
+- **Corrigir o saldo depois de editar um pedido** → use **Reprocessar**. Reimportar substitui os ajustes se a nova interpretação for concluída.
+- **Testar com exemplos** → abra **Demonstração** e use dados fictícios. Quando o site está conectado ao servidor, o cadastro de clientes e os testes das integrações ainda podem ser reais.
+- **Resolver um envio sem resposta** → use **Localizar venda no Bling**. Confira a referência antes de tentar qualquer criação manual.
+
+Ao alterar uma regra, atualize o capítulo correspondente e os testes da área. Use dados fictícios nos exemplos. Guarde segredos, tokens, credenciais de banco e informações de clientes fora do repositório.

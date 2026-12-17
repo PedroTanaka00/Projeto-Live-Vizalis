@@ -1,25 +1,67 @@
-# Integração Bling
+# 06 · Integração com o Bling
 
-## Limite e arquitetura
+[Índice](README.md) · [Próximo · Dados e API](07-dados-api.md)
 
-O projeto exige API oficial Bling e limite de 3 requisições/s, sem expor credenciais ao navegador. O caminho TypeScript está em `src/lib/liveshop/bling.server.ts` e `bling-oauth.server.ts`; o caminho Laravel está em `backend/app/Services/Bling/`. A instrução raiz nomeia os arquivos TypeScript como ponto obrigatório, mas o backend migrado contém implementações PHP separadas: preserve essa divergência ao avaliar mudanças.
+O Vizalis utiliza um aplicativo do Bling e uma autorização compartilhada pela equipe. O cadastro das credenciais identifica o aplicativo. Uma administradora ainda precisa autorizar a empresa correta e testar as consultas.
 
-No Laravel, `BlingApiClient` faz leituras; `BlingOrderWriter` isola busca/criação/alteração de situação de pedidos. Ambos compartilham nomes de cache/lock e intervalo padrão de 400 ms, com repetição de 401 após refresh e até duas tentativas adicionais de 429. O limite entre processos/instâncias depende de cache compartilhado e configuração efetiva; `CACHE_STORE=file` do exemplo não prova coordenação distribuída. Não altere limites nem invente endpoints sem verificar a documentação oficial e a conta autorizada.
+## O que já foi preparado
 
-## OAuth e tokens
+Na publicação de 17/12/2026, `BLING_CLIENT_ID` e `BLING_CLIENT_SECRET` foram configurados no serviço `vizalis-live` do Render. O envio de vendas reais foi mantido desativado. Confira o estado da conta em [Configurações → Integrações](https://vizalis-live.onrender.com/configuracoes.html#bling) após entrar no sistema.
 
-O fluxo publicado usa constante `BLING_REDIRECT_URI` em `src/lib/liveshop/bling-oauth.server.ts` e callback `src/routes/api/public/bling/callback.ts`. Preserve a URI estável registrada. O estado aleatório tem hash e uso único, com validade; o callback valida e consome o estado antes da troca. Client ID/secret são segredos de servidor. A requisição de token envia `enable-jwt: 1`.
+| O que aparece | Como interpretar |
+| --- | --- |
+| **Sem configuração** | Conferir origem pública, credenciais do servidor e endereço de retorno. Após alterar variáveis, verificar se a nova versão já está ativa. |
+| **Desconectado** | A configuração permite iniciar a autorização. Verificar se a administradora já autorizou a loja ou precisa reconectar. |
+| **Conectado** | Há uma autorização armazenada compatível com o aplicativo. Para verificar a aceitação atual pelo provedor, executar os testes de leitura. |
+| **5 de 5 aprovados** | As cinco leituras foram aprovadas. A criação de pedidos e os efeitos da situação sobre o estoque precisam de verificação própria. |
 
-Tokens de acesso e refresh são cifrados AES-GCM com `BLING_TOKEN_KEY` e guardados na tabela singleton `bling_connection`, sem policies para usuários comuns; acesso privilegiado é server-only. O refresh é serializado por `refresh_lock_until`, pois o refresh token é rotativo. Em falha de refresh rejeitado, o código pode limpar tokens e exigir reconexão. `BlingOAuthService`, `SupabaseBlingConnectionStore`, `TokenCipher` e seus equivalentes TS contêm os detalhes. Não mostrar tokens, segredos, corpos de erro de provedor ou credenciais em logs/documentação.
+## Conectar uma loja já configurada
 
-Laravel também implementa início e callback `/api/public/bling/callback`, mas a interface atual inicia o fluxo pela Server Function TypeScript. `backend/config/bling.php` aceita `BLING_REDIRECT_URI` do ambiente; isso não autoriza substituir o callback estável registrado. Qualquer migração exige coordenação de URL, secrets, sessão de autorização e validação.
+1. Entre no Vizalis com uma conta `admin` e abra **Configurações → Integrações**. Se já estiver conectado à empresa correta, siga para os testes.
+2. Clique em **Conectar Bling**. No Bling, entre na conta da loja, confira a empresa e as permissões e escolha **Autorizar**.
+3. Conclua em até dez minutos no mesmo navegador e na mesma sessão. Aguarde o retorno ao Vizalis e confira **Conectado**.
+4. Abra no Bling uma peça conhecida. Copie o código exato do produto ou da variação, preservando zeros à esquerda. Cole no campo da tela e clique em **Executar os cinco testes**.
+5. Confira os resultados abaixo. Em **Situação dos pedidos**, use o padrão do Bling enquanto a equipe avalia o efeito de outras opções. Salvar uma situação volta o sistema ao modo **Teste**.
 
-## Consultas e modo
+| Teste | O que o servidor verifica |
+| --- | --- |
+| Autenticação | Consulta os dados básicos da empresa autorizada |
+| Clientes | Verifica acesso à lista de contatos, mesmo que a loja ainda não tenha resultados |
+| Produto | Localiza um único produto com o código exato e guarda o ID |
+| Estoque | Confere o saldo virtual do mesmo ID e código do teste anterior. Trocar a peça exige testar o saldo de novo |
+| Situações de venda | Localiza as opções disponíveis para pedidos de venda. Confira as permissões do gerenciador de transições se não houver opções |
 
-As leituras incluem contatos, produtos por código, variações, saldos e situações de vendas. A equipe seleciona um contato para vincular à cliente. `configuracoes.tsx` executa cinco testes de leitura reais quando solicitados; as funções TypeScript guardam resultado e log, e ao falhar voltam ao modo teste e invalidam a integração. A ativação automática exige as cinco etapas bem-sucedidas e conexão; a escrita Laravel ainda exige `BLING_ORDER_WRITES_ENABLED=true` e modo validado.
+Os resultados ficam em `Configuracao.testes`. Abrir a tela consulta o estado persistido. Executar os testes chama o Bling. Um teste com falha invalida a aprovação. [leituras.py](../back-end/loja/integracoes/leituras.py) contém as cinco consultas.
 
-`OrderSendingService` usa `numeroLoja` determinístico, consulta antes de criar, aplica situação configurada quando presente e grava resultado. Pode existir pedido criado no Bling mesmo se uma etapa posterior de situação ou persistência falhar; a recuperação por chave é importante. Consulte [03](03-estoque-pedidos-espera.md) antes de alterar envio.
+## Endereço de retorno e credenciais
 
-## Validação real
+Para uma instalação nova, registre um aplicativo privado na área do integrador do Bling, configure o retorno e selecione os acessos a empresa, contatos, produtos, estoques, pedidos de venda e situações. No aplicativo atual, confira o cadastro existente antes de qualquer alteração.
 
-`roadmap.md` e documentação de migração registram conexão, testes de leitura, pedido de teste e validação de situação/estoque como etapas pendentes em seus respectivos ciclos. Eles não provam o estado atual da conta. Não executar operações externas ou gravar pedidos para verificar isso sem escopo e ambiente apropriados. Os testes PHP usam fakes em muitos cenários e não comprovam contratos reais do Bling.
+| Ambiente | Retorno OAuth exato, sem barra final |
+| --- | --- |
+| Publicado | `https://vizalis-live.onrender.com/api/public/bling/callback` |
+| Desenvolvimento na porta padrão | `http://127.0.0.1:8012/api/public/bling/callback` |
+
+O endereço local depende de o provedor aceitá-lo. Use um aplicativo de teste separado para experiências. O servidor deriva o retorno de `VIZALIS_PUBLIC_URL` mais `/api/public/bling/callback`. Se `BLING_REDIRECT_URI` for fornecida, precisa coincidir com essa composição. Alterar domínio exige revisar origem pública, hosts, CSRF e cadastro no Bling.
+
+Em produção, as variáveis ficam no ambiente privado do Render. Em desenvolvimento ficam em `.local/integracoes.env`. Ao trocar as credenciais, atualize o servidor, publique a configuração, reconecte e repita os testes. Evite registrar a URL completa do retorno com parâmetros, códigos, tokens ou segredos.
+
+## O que acontece no servidor
+
+- [integracoes.js](../front-end/js/integracoes.js) solicita `POST /api/v1/bling/authorization`. [bling.py](../back-end/loja/integracoes/bling.py) gera um estado de uso único e armazena uma prova ligada à conta, à sessão e à assinatura do aplicativo. Iniciar outro fluxo substitui o estado anterior.
+- O [callback do Django](../back-end/loja/integracoes/api.py) valida a sessão administrativa e o estado antes de trocar o código. Os tokens de acesso e renovação são cifrados com AES-GCM e chave derivada de `VIZALIS_FIELD_KEY`. O navegador recebe o resultado da conexão.
+- O bloqueio da linha de conexão no PostgreSQL coordena renovações e chamadas. O cliente usa intervalo mínimo de 400 ms. Pode renovar e repetir após 401 e tentar até duas repetições após 429, respeitando a espera. Uma renovação rejeitada pode exigir nova autorização.
+- Desconectar solicita a revogação, limpa a autorização local e invalida a validação da loja. Uma nova autorização muda o identificador da conexão. Use **Reprocessar** nas conferências abertas antes de considerar os saldos atuais.
+
+## Quando uma venda pode sair
+
+O modo **Teste** permite leituras reais. A importação, a consulta de estoque e a troca de modo não criam vendas. Para enviar, todas estas condições devem ser atendidas.
+
+- O ambiente da aplicação e do worker libera `BLING_ORDER_WRITES_ENABLED=true`, cujo padrão no projeto é `false`.
+- A conexão está válida, os cinco testes foram aprovados e uma administradora escolheu **Automático**. A situação selecionada deve pertencer às opções válidas.
+- A live está em conferência, o usuário continua aprovado, a consulta de estoque corresponde à autorização atual e a equipe confirmou os pedidos elegíveis.
+- O aplicativo tem as permissões necessárias para consultar, incluir pedidos e, quando aplicável, alterar a situação. A situação escolhida no ERP pode movimentar estoque.
+
+A aplicação não realiza uma baixa de estoque separada. Antes de liberar vendas reais, valide o comportamento em ambiente autorizado com dados fictícios. Se houver dúvida sobre uma criação, siga a [recuperação por referência](03-estoque-pedidos-espera.md).
+
+**Testes de referência** · [Integrações](../back-end/loja/test_integracoes.py), [renovação concorrente](../back-end/loja/test_renovacao.py) e [envio](../back-end/loja/test_vendas.py).

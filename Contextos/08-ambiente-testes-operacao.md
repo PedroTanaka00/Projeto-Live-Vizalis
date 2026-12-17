@@ -1,39 +1,91 @@
-# Ambiente, testes e operação
+# 08 · Ambiente local, testes e produção
 
-## Configuração
+[Índice](README.md) · [Próximo · Cuidados e validação](09-divergencias-cuidados.md)
 
-Na raiz, `package.json` oferece `npm run dev`, `build`, `build:dev`, `preview`, `lint`, `test` e `test:watch`. O frontend usa `VITE_API_BASE_URL` para a origem pública da API Laravel (`.env.example`); variáveis `VITE_*` são expostas ao cliente e não devem conter segredos. O projeto também tem `bun.lock` e `package-lock.json`; antes de trocar gerenciador ou regenerar lockfiles, examine a consistência e as instruções do repositório.
+## Como iniciar no computador
 
-`backend/composer.json` exige PHP `^8.3`, Laravel 13 e Composer; o `.env.example` lista configuração de aplicativo, PostgreSQL, Supabase, Gemini e Bling. Dados de domínio são acessados via Supabase/PostgREST; a conexão PostgreSQL configurada no Laravel também é necessária para o advisory lock do processamento. O armazenamento/cache deve ser compartilhado quando locks e limitação de taxa precisam coordenar instâncias. Valores de exemplo não comprovam configuração de produção.
+O projeto foi desenvolvido e testado localmente no Windows com Python 3.12 e PostgreSQL 18. O módulo [dev.py](../dev.py) procura os executáveis do PostgreSQL. Se necessário, indique a pasta `bin` da instalação na variável `PG_BIN`. A primeira execução precisa de internet para instalar os pacotes Python.
 
-Para hospedagem Docker, `backend/Dockerfile` prepara PHP 8.4 e Apache na porta 10000 sem incluir arquivos `.env` nem executar migrations; `backend/.dockerignore` limita o contexto da imagem. Na Render, o frontend pode ser um serviço Node separado, gerado com `NITRO_PRESET=node_server`; a configuração de origem, Supabase e demais segredos continua necessária. Consulte `backend/README.md` para os comandos e não troque o callback estável do Bling automaticamente.
+Abra o PowerShell na raiz do repositório. O comando abaixo inicia o ambiente local.
 
-Variáveis relevantes, sem valores secretos:
+```powershell
+python dev.py
+```
 
-| Área | Nomes/uso |
+1. O inicializador prepara `.venv`, instala as [dependências](../back-end/requirements.txt) e configura o PostgreSQL em `.local/pgdata`. A instância escuta em `127.0.0.1` e prefere a porta `55438` quando disponível na criação.
+2. O programa aplica migrações locais e ajusta permissões. A conta `vizalis_owner` prepara o esquema e os testes. A conta `vizalis_app` atende a aplicação.
+3. O programa inicia o Django e o worker. Abra [o painel local](http://127.0.0.1:8012/) e deixe o terminal aberto. Para encerrar, use **Ctrl+C** ou `python dev.py parar` em outro terminal.
+4. Para conferir a fila, abra **Lives da equipe → Testar processamento**. Verifique o resultado e use `python dev.py django atividades --limite 3` para acompanhar o mesmo rastreio.
+
+O servidor local usa `--noreload`. Reinicie após editar Python ou variáveis de ambiente. Para alterar HTML, CSS ou JavaScript, recarregue a página.
+
+| Comando na raiz | Finalidade |
 | --- | --- |
-| Frontend | `VITE_API_BASE_URL`; configuração pública Supabase usada pelo cliente deve ser conferida em `src/integrations/supabase/client.ts`. |
-| Laravel / Supabase | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, configurações JWKS/issuer/audience; `SUPABASE_SERVICE_ROLE_KEY` é privilegiada e reservada ao acesso servidor à conexão Bling. |
-| Banco/lock | `DB_CONNECTION`, host, porta, banco, usuário, senha e SSL; `CACHE_STORE` e backend compartilhado conforme deploy. |
-| IA no código atual | `LOVABLE_API_KEY` e, opcionalmente, `LOVABLE_AI_MODEL` no servidor. A chamada usa o gateway da Lovable; não exponha nem registre a chave. |
-| Bling | `BLING_CLIENT_ID`, `BLING_CLIENT_SECRET`, `BLING_TOKEN_KEY`, `BLING_REDIRECT_URI`, `BLING_ORDER_WRITES_ENABLED`. Não altere o callback publicado sem coordenação. |
-| Acesso web | `FRONTEND_ORIGINS` controla CORS no Laravel. |
+| `python dev.py iniciar --porta 8013` | Usar outra porta do site local. Atualize a origem usada no navegador. |
+| `python dev.py banco` e `python dev.py parar-banco` | Iniciar apenas o PostgreSQL ou pará-lo com o servidor desligado |
+| `python dev.py preparar` | Preparar o banco local, aplicar migrações e revisar permissões |
+| `python dev.py django check` | Validar a configuração Django |
+| `python dev.py django makemigrations --check --dry-run` | Detectar mudanças de modelo sem migração, sem gerar arquivos |
+| `python dev.py testar` | Rodar a suíte em um banco de testes separado |
+| `python dev.py testar loja.test_vendas` | Rodar uma área específica |
+| `python dev.py django atividades --limite 30` | Consultar as operações recentes no ambiente local |
 
-O `.env.example` contém configuração de exemplo; não cole secrets no repositório, documentação ou conversa. Atenção: o script `setup` do Composer inclui instalação, geração de chave e migrations. Leia os scripts e o ambiente antes de executá-los; as regras Lovable restringem mudanças de schema, e operações remotas não são teste neutro.
+## Configuração privada
 
-## Testes existentes
+Em desenvolvimento, `.local/desenvolvimento.env` guarda a configuração gerada e `.local/integracoes.env` recebe as integrações. Em produção, o processo usa variáveis do ambiente. O [modelo de configuração](../back-end/.env.example) serve de referência para os nomes. Não publique valores reais.
 
-- `src/test/liveshop.test.ts`: prioridade, parcial/espera, repetição, alteração, cancelamento e guarda de código; `ai-gemini.test.ts` usa transporte simulado; `bling-token.test.ts` testa cifra e renovação; há também testes de roteamento.
-- `backend/tests/Unit/LiveShopRulesTest.php`, `OrderIdentityTest.php` e `LiveProcessingLockTest.php` cobrem regras puras, identidade e lock. `BlingSecurityTest.php` cobre aspectos da segurança.
-- `backend/tests/Feature/` inclui autenticação e equipe, CRUD/leitura de lives e clientes, conferência, interpretação/finalização/resolução, OAuth/consultas Bling e envio. Muitos testes usam `Http::fake`, dados artificiais ou stores simuladas.
-- `backend/docs/PROGRESS.md` registra execuções e contagens em ciclos anteriores; leia a seção mais recente e não confunda um resultado histórico com uma execução neste ambiente.
+| Variáveis | Uso |
+| --- | --- |
+| `DATABASE_URL` | Conexão PostgreSQL do processo. Produção exige TLS. A aplicação usa conta restrita. |
+| `DJANGO_SECRET_KEY` | Assinaturas e proteção de sessão. O servidor exige chave forte com pelo menos 50 caracteres. |
+| `VIZALIS_FIELD_KEY` | Chave Fernet para campos protegidos, índices de busca e derivação da chave de tokens do Bling |
+| `DJANGO_SETTINGS_MODULE`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `VIZALIS_PUBLIC_URL` | Ambiente, host e origem HTTPS na publicação |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Chave do Google e modelo de interpretação |
+| `BLING_CLIENT_ID`, `BLING_CLIENT_SECRET`, `BLING_REDIRECT_URI` | Aplicativo e retorno OAuth. O retorno padrão é derivado da origem. |
+| `BLING_ORDER_WRITES_ENABLED` | Habilitação de escrita no servidor. O padrão é `false`. Veja [regras de envio](06-integracao-bling.md). |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`, `EMAIL_USE_SSL` | Recuperação por SMTP. O padrão usa STARTTLS na porta 587. SSL implícito exige configuração compatível com o provedor. |
 
-Com dependências e versões adequadas, os comandos declarados incluem `npm test`, `npm run lint`, `npm run build`, e, a partir de `backend/`, `php artisan test` e o Pint disponível no projeto. Alguns comandos podem gerar cache/arquivos locais; use apenas conforme o escopo de trabalho. Testes simulados não demonstram integração real, policies remotas, callback publicado, baixa de estoque nem implantação.
+Preserve as chaves entre reinícios e use os mesmos valores na web e no worker. Faça cópias protegidas do banco e das chaves, com acesso separado. Antes de rotacionar a chave de campos, planeje a leitura e a recifragem dos dados e a reconstrução dos índices. Excluir `.local` pode apagar o banco local e os meios de recuperar seus campos cifrados.
 
-## Estado da leitura que originou estes documentos
+## Como o site foi publicado
 
-Em 15/12/2026, para testes locais, foi preparado PHP 8.4 portátil, instalado o Composer vendor e executada a suíte Laravel com integrações simuladas: 105 testes e 382 verificações passaram. A suíte frontend teve 17 testes aprovados e o build passou. Isso não valida acesso real ao gateway, Supabase ou Bling, nem uma implantação. Não foram aplicadas migrations remotas.
+| Componente | Configuração de referência em 17/12/2026 |
+| --- | --- |
+| Código | [GitHub · master](https://github.com/PedroTanaka00/Projeto-Live-Vizalis/tree/master) |
+| Aplicação | [vizalis-live no Render](https://vizalis-live.onrender.com/), serviço web Docker com publicação automática a partir da `master` |
+| Banco | PostgreSQL no Neon, separado do banco local. Os dados operacionais persistem no banco remoto. |
+| Imagem | [back-end/Dockerfile](../back-end/Dockerfile) com contexto na raiz. A [.dockerignore](../.dockerignore) limita os arquivos copiados. O build executa `collectstatic` com as configurações de build. |
+| Inicialização no Render | `python render_start.py` executado em `/app/back-end`. Esse comando substitui o comando padrão da imagem, que iniciaria somente a web. |
+| Saúde | [GET /api/v1/health](https://vizalis-live.onrender.com/api/v1/health) |
 
-## Prática de manutenção
+[render_start.py](../back-end/render_start.py) valida `RENDER_EXTERNAL_HOSTNAME`, deriva host, origem pública e origem CSRF, seleciona `config.settings.production` e exige as chaves e a conexão. Antes de iniciar os processos, executa `python manage.py migrate --check --noinput`. **A inicialização verifica migrações pendentes e interrompe a subida se houver alguma.**
 
-Para uma mudança, localize tela, cliente/API, controller, serviço, schema e testes afetados. Teste a regra de negócio sem serviços externos sempre que possível; use fakes para contratos de integração e ambiente autorizado para homologação real. Verifique ambos os caminhos TS/PHP enquanto o legado coexistir. Não remova funcionalidades legadas, regenere arquivos, atualize callback, ative escrita ou faça deploy apenas porque este documento descreve uma migração.
+O mesmo serviço inicia `python manage.py worker --skip-checks` e [servidor.py](../back-end/servidor.py). O Waitress recebe a porta da plataforma. Se um filho terminar inesperadamente, o supervisor encerra o conjunto. Durante uma interrupção do serviço, a fila permanece no banco e aguarda um worker ativo.
+
+### Como publicar uma alteração
+
+1. Confira a diferença local e as migrações. Rode os testes afetados. Uma alteração apenas em `Contextos/` não exige alteração de esquema.
+2. Em mudanças de banco, faça backup e planeje compatibilidade com a versão em uso. Aplique as migrações com a conta proprietária em ambiente privado e revise as permissões do usuário da aplicação. A conta proprietária fica fora do serviço web. O [guia técnico](../back-end/README.md) traz as permissões de referência. A seção de preparação desse guia descreve uma instalação genérica. Para o serviço já hospedado, o supervisor do Render inicia os dois processos.
+3. Publique o commit revisado na `master`. No Render, compare o commit da publicação com o GitHub e aguarde o estado `Live` quando houver implantação.
+4. Confira o login por HTTPS, o carregamento dos recursos e o resultado de `health`. Consulte o que mudou na tela correspondente. Confira as integrações separadamente, sem disparar uma venda para testar disponibilidade.
+
+## Fila e diagnóstico
+
+[fila.py](../back-end/infra/fila.py) usa `select_for_update(skip_locked=True)` para reservar tarefas. A reserva dura 90 segundos e pode ser renovada entre lotes. Uma reserva vencida pode ser assumida de novo. Cada tarefa admite até três tentativas. Somente quem possui a reserva atual pode concluir o trabalho.
+
+| Tipo | Função |
+| --- | --- |
+| `diagnostico` | Confere a comunicação entre navegador, API, PostgreSQL e worker em desenvolvimento |
+| `recuperar_senha` | Prepara e envia o link válido |
+| `interpretar_live` | Processa os lotes e publica a interpretação |
+| `resolver_estoque` | Consulta produtos e saldos e atualiza os pedidos abertos |
+| `enviar_pedidos` | Processa a seleção confirmada com progresso por pedido |
+
+O worker sinaliza atividade em intervalos de cinco segundos e durante renovações. O sinal vale por 30 segundos. Leia o corpo de `health` mesmo com HTTP 200.
+
+- `status=ok`, `banco=ok` e `worker=ativo` indicam configuração acessível no banco e sinal recente.
+- `status=degradado` com `worker=sem_sinal` pede verificação do processo de tarefas. Um trabalho longo pode exigir nova leitura do sinal.
+- HTTP 503 indica falha de acesso ao banco ou ausência da configuração inicial. Confira conexão e migrações.
+- `diagnostico_local=false` é esperado na publicação. Os testes locais de diagnóstico ficam desabilitados em produção.
+
+Para investigar falhas, correlacione `X-Request-ID`, tarefa e registros de `Atividade`. Evite copiar mensagens de clientes, URLs de recuperação, conteúdo do retorno OAuth e credenciais para os registros de suporte.
