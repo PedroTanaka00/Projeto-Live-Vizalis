@@ -64,11 +64,24 @@ As telas [nova-live.js](../front-end/js/nova-live.js) e [importacao.js](../front
 | Evento sugerido | Regra aplicada em Python |
 | --- | --- |
 | `adicionar` | Exige um código presente na mensagem. Sem quantidade explícita assume 1. Guarda a primeira sequência e as origens. |
-| `alterar` | Exige um único alvo anterior do mesmo perfil e algum valor novo. A quantidade informada é o novo total. Mantém a prioridade. Colisão com outro item ou novo código ausente do texto gera revisão. |
+| `alterar` | Exige uma única peça anterior do perfil para aplicar a mudança. O campo `quantidade` define o novo total e `ajuste` indica quantas unidades somar ou retirar. Uma troca mantém a prioridade e, se o total for omitido, a quantidade anterior. Colisão com outro item ou destino incerto gera revisão. |
 | `cancelar` | Verifica a intenção no texto. Uma indicação específica precisa selecionar um item. Um cancelamento geral explícito pode retirar todos os itens anteriores daquele perfil. |
 | `repetido` | Mantém a quantidade. Uma nova solicitação da mesma peça e variação com texto diferente pode sinalizar possível duplicidade. Sem correspondência segura, exige revisão. |
 | `ignorar` | Mantém o comentário para consulta, sem gerar item. |
 | `ambiguo` | Leva o caso à conferência humana. Um perfil conhecido pode gerar uma exceção mesmo sem item definido. |
+
+O Gemini interpreta o pedido em português. [comandos.py](../back-end/loja/importacao/comandos.py) confere frases curtas completas no texto original para evitar, por exemplo, que “mais 1” substitua o total. [reducao.py](../back-end/loja/importacao/reducao.py) aplica a mudança na ordem da live, mesmo se o pedido inicial veio em outro lote. O evento original do Gemini permanece registrado. A coluna **Classificação** mostra o que o servidor aplicou.
+
+| Mensagens de um mesmo perfil, em ordem | Resultado |
+| --- | --- |
+| `quero duas do BR001` | 2 unidades de BR001 |
+| `mais uma dessa` | 3 unidades de BR001 |
+| `tira uma do BR001` | 2 unidades de BR001 |
+| `retire BR001 e coloque CL005 no lugar` | 2 unidades de CL005, com a prioridade inicial |
+
+Uma referência como “dessa” exige uma única peça possível do perfil. Quando há mais de uma, inclua o código e, se necessário, a variação. O sistema usa os comentários e não vê a peça mostrada na transmissão. Uma troca sem destino fica para conferência. Se a primeira menção for `CK341 mais 1`, o perfil começa com uma unidade de CK341.
+
+`ajuste` aceita inteiros de −99 a −1 ou de 1 a 99. Não pode acompanhar `quantidade` nem uma troca no mesmo evento. Se o total chegar a zero, a peça sai do pedido. Totais negativos ou superiores a 99 ficam para revisão sem alterar a quantidade anterior.
 
 A comparação de código admite diferenças de caixa e separadores, mas exige limites alfanuméricos. Por exemplo, `BR001` isolado pode corresponder a `BR-001`. O trecho `BR001` dentro de `BR0012` é recusado. Essa proteção ainda exige revisão da variação e da quantidade. Preço e saldo vêm do Bling.
 

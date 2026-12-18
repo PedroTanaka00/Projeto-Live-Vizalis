@@ -81,6 +81,8 @@ O botão **Atualizar dados** renova os indicadores e mantém os filtros. Com a p
 5. Filtre os comentários por classificação, confira ambiguidades e abra **Conferir pedidos**. Os itens exibem código, variação, quantidade e a posição original do pedido na live. As mensagens sem perfil não geram pedidos automaticamente.
 6. **Reimportar comentários** exige confirmação. Quando a nova interpretação termina com sucesso, ela substitui os itens e as correções anteriores. Uma falha mantém a conferência anterior. Lives arquivadas, concluídas, em processamento, com itens bloqueados ou com pedidos enviados ou em envio ficam protegidas.
 
+Se a cliente escrever “quero duas do BR001”, “mais uma dessa” e “troca BR001 por CL005”, o resultado será três unidades de CL005. A lista mostra as alterações de quantidade e de código. Quando houver várias peças possíveis, confira os comentários ambíguos antes de seguir.
+
 ## Conferência e lista de espera
 
 1. Abra **Conferência** após a importação. O Gemini sugere eventos, e o Django aplica as regras de quantidade, prioridade, alteração, cancelamento e duplicidade. Cada perfil tem seu pedido na live, inclusive quando dois perfis pertencem à mesma cliente.

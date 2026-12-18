@@ -70,7 +70,10 @@ VZ.abrirImportacao = async function () {
     texto.value = live.texto;
     original = texto.value;
     if (preservar) texto.value = valor;
-    texto.placeholder = live.permissoes.editar ? '@perfil: quero 2 BR123 dourado' : 'Sem texto original.';
+    texto.placeholder = live.permissoes.editar
+      ? '@perfil: quero duas do BR123\n@perfil: mais uma dessa\n@perfil: troca BR123 por CL005'
+      : 'Sem texto original.';
+    $('#ajuda-ajustes').hidden = false;
     $('h2', form).textContent = live.titulo;
     $('.titulo p').textContent = 'A ordem das mensagens define a prioridade dos pedidos.';
     conferir.href = link('conferencia', live);

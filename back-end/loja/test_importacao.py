@@ -150,6 +150,101 @@ class Regras(SimpleTestCase):
                 "ambiguo",
             )
 
+    def test_validacao_do_ajuste_da_ia(self):
+        evento = {"seq": 1, "tipo": "alterar", "ajuste": -2}
+        self.assertEqual(ia.validar({"eventos": [evento]}, [1]), [evento])
+        invalidos = [{"ajuste": valor} for valor in (0, 100, -100, True, 1.5, "1")]
+        invalidos.extend([{"quantidade": 3}, {"novo_codigo": "BR19"}, {"tipo": "adicionar"}])
+        for campos in invalidos:
+            with self.subTest(campos=campos):
+                self.assertEqual(
+                    ia.validar({"eventos": [evento | campos]}, [1]),
+                    [{"seq": 1, "tipo": "ambiguo"}],
+                )
+
+    def test_comandos_claros_corrigem_total_repeticao_e_troca_dividida_pela_ia(self):
+        mensagens = leitura.ler(
+            "@ana: eu quero dois do BR-001\n@ana: BR001 mais 1\n"
+            "@ana: quero que adicione mais uma dessa\n@ana: tira uma do BR001\n"
+            "@ana: quero que retire o BR001 e coloque o CL002 no lugar\n"
+            "@ana: CL002 +2\n@ana: agora deixa só duas"
+        )
+        eventos = [
+            {"seq": 1, "tipo": "adicionar", "codigo": "BR001"},
+            {"seq": 2, "tipo": "alterar", "codigo": "BR001", "quantidade": 1},
+            {"seq": 3, "tipo": "repetido"},
+            {"seq": 4, "tipo": "ambiguo"},
+            {"seq": 5, "tipo": "cancelar", "codigo": "BR001"},
+            {"seq": 5, "tipo": "adicionar", "codigo": "CL002"},
+            {"seq": 6, "tipo": "adicionar", "codigo": "CL002"},
+            {"seq": 7, "tipo": "alterar", "quantidade": 2},
+        ]
+        dados, linhas = reducao.reduzir(mensagens, eventos)
+        self.assertEqual([r[1] for r in dados], ["adicionar"] + ["alterar"] * 6)
+        self.assertIn("× 3", dados[1][2])
+        self.assertIn("× 4", dados[2][2])
+        self.assertIn("CL002 × 3", dados[4][2])
+        self.assertIn("CL002 × 5", dados[5][2])
+        (item,) = linhas["ana"]
+        self.assertEqual((item.codigo, item.quantidade, item.primeira), ("CL002", 2, 1))
+        self.assertFalse(item.duplicado)
+        self.assertEqual(item.origens, list(range(1, 8)))
+
+    def test_referencias_incertas_e_trocas_incompletas_nao_removem_itens(self):
+        mensagens = leitura.ler(
+            "@ana: BR11\n@ana: TC005\n@ana: mais uma dessa\n@bia: adiciona mais uma\n"
+            "@ana: retire essa e coloque essa no lugar\n@ana: tira essa\n"
+            "@ana: troque BR11 por TC005\n@ana: tira BR11 e coloca outra no lugar\n"
+            "@ana: quero trocar por CL03"
+        )
+        eventos = [
+            {"seq": 1, "tipo": "adicionar", "codigo": "BR11"},
+            {"seq": 2, "tipo": "adicionar", "codigo": "TC005"},
+            {"seq": 3, "tipo": "alterar", "codigo": "TC005", "ajuste": 1},
+            {"seq": 4, "tipo": "alterar", "ajuste": 1},
+            {"seq": 5, "tipo": "cancelar"},
+            {"seq": 6, "tipo": "cancelar"},
+            {"seq": 7, "tipo": "cancelar", "codigo": "BR11"},
+            {"seq": 7, "tipo": "adicionar", "codigo": "TC005"},
+            {"seq": 8, "tipo": "cancelar", "codigo": "BR11"},
+            {"seq": 9, "tipo": "adicionar", "codigo": "CL03"},
+        ]
+        resultados, itens = reducao.reduzir(mensagens, eventos)
+        self.assertEqual([r[1] for r in resultados[2:]], ["ambiguo"] * 7)
+        self.assertEqual(list(itens), ["ana"])
+        self.assertEqual(
+            [(item.codigo, item.quantidade) for item in itens["ana"]], [("BR11", 1), ("TC005", 1)]
+        )
+
+    def test_limites_da_soma_e_retirada_parcial(self):
+        mensagens = leitura.ler(
+            "@p: CK341 mais 1\n@p: acrescenta mais 98 por favor\n@p: +1\n"
+            "@p: tira 100\n@p: menos 98\n@p: tire duas dessa\n@p: tira uma dessa"
+        )
+        eventos = [{"seq": m.seq, "tipo": "ambiguo"} for m in mensagens]
+        resultados, itens = reducao.reduzir(mensagens, eventos)
+        self.assertEqual(
+            [r[1] for r in resultados],
+            ["adicionar", "alterar", "ambiguo", "ambiguo", "alterar", "ambiguo", "cancelar"],
+        )
+        self.assertEqual(itens, {})
+
+    def test_ajuste_em_frase_livre_respeita_variacao_e_pergunta(self):
+        mensagens = leitura.ler(
+            "@p: BR123 ouro\n@p: BR123 prata\n@p: BR123 mais 1\n"
+            "@p: separa duas extras do BR123 prata pra mim\n@p: tem mais duas do BR123?"
+        )
+        eventos = [
+            {"seq": 1, "tipo": "adicionar", "codigo": "BR123", "variacao": "ouro"},
+            {"seq": 2, "tipo": "adicionar", "codigo": "BR123", "variacao": "prata"},
+            {"seq": 3, "tipo": "alterar", "codigo": "BR123", "ajuste": 1},
+            {"seq": 4, "tipo": "alterar", "codigo": "BR123", "variacao": "prata", "ajuste": 2},
+            {"seq": 5, "tipo": "ignorar"},
+        ]
+        resultados, itens = reducao.reduzir(mensagens, eventos)
+        self.assertEqual([r[1] for r in resultados[2:]], ["ambiguo", "alterar", "ignorar"])
+        self.assertEqual([linha.quantidade for linha in itens["p"]], [1, 3])
+
     def test_alteracao_prioridade_colisao_cancelamento_e_alvo(self):
         m = leitura.ler(
             "@a: BR-22 e CL89\n@b: BR22\n@a: alterar para 4\n@a: trocar BR22 por CL15\n@a: tira CL89\n@b: cancelar tudo"
@@ -274,6 +369,38 @@ class Fluxo(TestCase):
         self.live.refresh_from_db()
         self.assertEqual(self.live.texto_original, texto)
         self.assertEqual(self.http.call_count, 1)
+
+    def test_ajuste_entre_lotes_e_troca_mantem_perfil_origens_e_prioridade(self):
+        texto = (
+            "@ana: quero duas da peça BR09\n@bia: BR09\n"
+            + "@bia: oi\n" * 58
+            + "@ana: separa outra igual pra mim\n@ana: muda essa pra CL010"
+        )
+        self.preparar(texto)
+        self.http.side_effect = [
+            resposta(
+                [
+                    {"seq": 1, "tipo": "adicionar", "codigo": "BR09", "quantidade": 2},
+                    {"seq": 2, "tipo": "adicionar", "codigo": "BR09"},
+                    *({"seq": seq, "tipo": "ignorar"} for seq in range(3, 61)),
+                ]
+            ),
+            resposta(
+                [
+                    {"seq": 61, "tipo": "alterar", "ajuste": 1},
+                    {"seq": 62, "tipo": "alterar", "novo_codigo": "CL010"},
+                ]
+            ),
+        ]
+        self.assertTrue(fila.executar_uma())
+        self.assertEqual(self.status()["estado"], "concluida")
+        self.assertEqual(self.http.call_count, 2)
+        item = ItemPedido.objects.get(perfil="ana")
+        self.assertEqual((item.codigo, item.quantidade, item.primeira_sequencia), ("CL010", 3, 1))
+        self.assertEqual(list(item.origens.values_list("sequencia", flat=True)), [1, 61, 62])
+        self.assertEqual(ItemPedido.objects.get(perfil="bia").quantidade, 1)
+        self.assertEqual(EventoIA.objects.get(comentario__sequencia=61).dados, {"ajuste": 1})
+        self.assertIn("CL010 × 3", Comentario.objects.get(sequencia=62).observacao)
 
     def test_reimportacao_sem_edicao_confere_original_antes_da_ia(self):
         antigo = self.pedido()
