@@ -6,7 +6,7 @@
     ['clientes', 'Consulta de clientes'],
     ['produtos', 'Consulta de produto'],
     ['estoque', 'Saldo em estoque'],
-    ['situacoes', 'Situações de venda'],
+    ['situacoes', 'Pedidos e situações de venda'],
   ];
   const data = (valor) => new Date(valor).toLocaleString('pt-BR');
   const post = (rota, dados = {}) => api.requisicao(rota, { metodo: 'POST', dados });
@@ -112,6 +112,9 @@
             <section class="apoio sessao-config">
               <div class="entre"><h2>Modo de operação</h2>${rotulo(automatico ? 'Automático' : 'Teste',automatico ? 'roxo' : 'azul')}</div>
               <p>${validada ? 'As cinco consultas foram aprovadas.' : 'O modo automático exige conexão e aprovação dos cinco testes.'}</p>
+              ${testes.situacoes?.pedidos_padrao
+                ? '<p>A loja usa a situação padrão do Bling. A escolha de outra situação exige permissão de leitura das situações de venda.</p>'
+                : ''}
               ${admin && opcoes.length ? `<label class="campo">Situação dos pedidos
                 <select id="situacao"><option value="">Padrão do Bling</option>
                 ${opcoes.map((op) => `<option value="${esc(op.id)}" ${b.situacao === op.id ? 'selected' : ''}>${esc(op.nome)}</option>`).join('')}</select></label>

@@ -52,6 +52,12 @@ def resolver_estoque(tarefa):
     return resolver(tarefa)
 
 
+def verificar_pedidos_bling(tarefa):
+    from loja.integracoes.diagnostico import verificar_pedidos
+
+    return verificar_pedidos(tarefa)
+
+
 def enviar_pedidos(tarefa):
     from loja.vendas.fluxo import processar
 
@@ -77,6 +83,7 @@ def ao_falhar(tarefa):
 
 HANDLERS = {
     "diagnostico": diagnostico,
+    "verificar_pedidos_bling": verificar_pedidos_bling,
     "recuperar_senha": enviar_link,
     "interpretar_live": interpretar_live,
     "resolver_estoque": resolver_estoque,

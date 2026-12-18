@@ -2,6 +2,7 @@
 
 import math
 import unicodedata
+import uuid
 
 from .bling import consultar
 from .http import Falha
@@ -56,7 +57,20 @@ def _situacoes(c):
     )
 
 
-def testar(c, etapa, codigo, produto):
+def pedidos_padrao(c):
+    """Confere a leitura usada antes da inclusão, sem consultar uma cliente real."""
+    referencia = "VZ" + uuid.uuid4().hex
+    vendas = _lista(c, "/pedidos/vendas", {"numerosLojas[]": [referencia], "limite": 1})
+    if vendas:
+        raise Falha("VENDA_DIVERGENTE", "O Bling não confirmou o filtro por referência da venda.")
+    return {
+        "mensagem": "Consulta de pedidos aprovada. Será usada apenas a situação padrão do Bling.",
+        "opcoes": [],
+        "pedidos_padrao": True,
+    }
+
+
+def testar(c, etapa, codigo, produto, *, usar_padrao=False):
     if etapa == "autenticacao":
         empresa = consultar(c, "/empresas/me/dados-basicos")
         if not isinstance(empresa, dict) or not empresa:
@@ -102,7 +116,12 @@ def testar(c, etapa, codigo, produto):
                     "produto": produto["produto"],
                 }
         raise Falha("SEM_SALDO", "O Bling não informou o saldo virtual da peça selecionada.")
-    opcoes = _situacoes(c)
+    try:
+        opcoes = _situacoes(c)
+    except Falha as exc:
+        if exc.codigo != "PERMISSAO" or not usar_padrao:
+            raise
+        return pedidos_padrao(c)
     return {"mensagem": f"{len(opcoes)} opções de situação disponíveis.", "opcoes": opcoes}
 
 
@@ -112,5 +131,10 @@ def aprovados(cfg):
         all(resultados.get(t, {}).get("ok") is True for t in ETAPAS)
         and resultados["produtos"].get("produto") == resultados["estoque"].get("produto")
         and resultados["produtos"].get("codigo") == resultados["estoque"].get("codigo")
-        and bool(resultados["situacoes"].get("opcoes"))
+        and (
+            bool(resultados["situacoes"].get("opcoes"))
+            or (
+                cfg.situacao_bling is None and resultados["situacoes"].get("pedidos_padrao") is True
+            )
+        )
     )

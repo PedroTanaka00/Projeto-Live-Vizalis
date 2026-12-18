@@ -177,6 +177,18 @@ class Vendas(TestCase):
         self.live.refresh_from_db()
         return t.resultado
 
+    def test_envio_na_situacao_padrao_sem_permissao_de_alterar_situacoes(self):
+        with alterar() as (cfg, _):
+            cfg.situacao_bling = None
+            cfg.testes["situacoes"] = {"ok": True, "opcoes": [], "pedidos_padrao": True}
+        self.solicitar(status=400, confirmar=False)
+        self.assertEqual(self.log, [])
+        self.solicitar()
+        self.executar()
+        self.assertEqual(self.log.count(("POST", "/pedidos/vendas")), 1)
+        self.assertEqual(self.patch, 0)
+        self.assertEqual(Pedido.objects.get().estado, "enviado")
+
     def test_venda_com_espera_segunda_solicitacao_e_conclusao(self):
         self.p.itens.create(
             perfil="ana",

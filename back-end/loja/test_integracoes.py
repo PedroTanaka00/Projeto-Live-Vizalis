@@ -7,6 +7,7 @@ from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
 from contas.models import Usuario
+from infra import fila
 from infra.models import Atividade
 from loja.integracoes import bling, leituras
 from loja.integracoes.http import Resposta
@@ -182,6 +183,72 @@ class Integracoes(TestCase):
         self.assertIn("negado", self.callback(estado, code="").url)
         self.assertIn("invalido", self.callback(estado).url)
         self.chamar.assert_not_called()
+
+    @override_settings(BLING_ORDER_WRITES_ENABLED=True)
+    def test_somente_padrao_exige_consulta_real_de_pedidos_e_ativacao(self):
+        self.conectar()
+        for etapa in leituras.ETAPAS[:-1]:
+            self.assertEqual(self.post("bling/tests/" + etapa, {"codigo": "VZ77"}).status_code, 200)
+        self.chamar.side_effect = [Resposta(403, {}), Resposta(200, {"data": []})]
+        r = self.post("bling/tests/situacoes")
+        self.assertEqual(r.status_code, 200)
+        consulta = self.chamar.call_args.args
+        self.assertEqual(consulta[1], "GET")
+        self.assertEqual(urlsplit(consulta[2]).path, "/Api/v3/pedidos/vendas")
+        self.assertIn("numerosLojas[]", parse_qs(urlsplit(consulta[2]).query))
+        status = self.status()
+        self.assertTrue(status["validada"])
+        self.assertFalse(status["envio_habilitado"])
+        self.assertTrue(status["bling"]["testes"]["situacoes"]["pedidos_padrao"])
+        self.assertEqual(self.post("settings/sales-status", {"id": "9"}).status_code, 409)
+        self.assertEqual(self.post("settings/automatic-mode").status_code, 200)
+        self.assertTrue(self.status()["envio_habilitado"])
+        self.assertFalse(Pedido.objects.exists())
+
+    def test_situacao_personalizada_e_indisponibilidade_nao_usam_padrao(self):
+        self.aprovar()
+        self.post("settings/sales-status", {"id": "9"})
+        self.chamar.reset_mock()
+        self.chamar.side_effect = [Resposta(403, {})]
+        self.assertNotEqual(self.post("bling/tests/situacoes").status_code, 200)
+        self.assertEqual(self.chamar.call_count, 1)
+        self.assertEqual(self.status()["bling"]["situacao"], "9")
+        self.assertFalse(self.status()["validada"])
+        Configuracao.objects.update(situacao_bling=None)
+        self.chamar.side_effect = [Resposta(503, {})]
+        self.assertNotEqual(self.post("bling/tests/situacoes").status_code, 200)
+        self.assertEqual(self.chamar.call_count, 2)
+
+    def test_pedidos_recusados_ou_filtro_ignorado_bloqueiam_ativacao(self):
+        self.aprovar()
+        for resposta in [Resposta(403, {}), Resposta(200, {"data": [{"id": 4}]})]:
+            self.chamar.side_effect = [Resposta(403, {}), resposta]
+            self.assertNotEqual(self.post("bling/tests/situacoes").status_code, 200)
+            self.assertFalse(self.status()["validada"])
+            self.assertEqual(self.post("settings/automatic-mode").status_code, 409)
+
+    @override_settings(BLING_ORDER_WRITES_ENABLED=True)
+    def test_diagnostico_da_fila_nao_ativa_envio_nem_troca_conexao(self):
+        self.aprovar()
+        self.post("settings/test-mode")
+        c = ConexaoBling.objects.get()
+        self.chamar.reset_mock()
+        self.chamar.side_effect = [Resposta(403, {}), Resposta(200, {"data": []})]
+        for conexao, estado in [
+            ("outra", "falhou"),
+            (str(c.autorizacao), "falhou"),
+            (str(c.autorizacao), "concluida"),
+        ]:
+            t = fila.enfileirar("verificar_pedidos_bling", parametros={"conexao": conexao})
+            self.assertTrue(fila.executar_uma())
+            t.refresh_from_db()
+            self.assertEqual(t.estado, estado)
+            self.assertEqual(self.status()["modo"], "teste")
+            self.assertFalse(self.status()["envio_habilitado"])
+        self.assertEqual(self.chamar.call_count, 2)
+        self.assertTrue(t.resultado["validada"])
+        self.assertTrue(t.resultado["escrita_liberada"])
+        self.assertFalse(Pedido.objects.exists())
 
     def test_validacao_modo_e_desconexao(self):
         self.aprovar()

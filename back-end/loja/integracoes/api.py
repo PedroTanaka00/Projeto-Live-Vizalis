@@ -208,7 +208,9 @@ def teste(request, etapa):
             testes.pop("estoque", None)
             invalidar(cfg)
         try:
-            dados = leituras.testar(c, etapa, codigo, testes.get("produtos", {}))
+            dados = leituras.testar(
+                c, etapa, codigo, testes.get("produtos", {}), usar_padrao=cfg.situacao_bling is None
+            )
         except Falha as exc:
             invalidar(cfg, not bling.conectado(c))
             if bling.conectado(c):

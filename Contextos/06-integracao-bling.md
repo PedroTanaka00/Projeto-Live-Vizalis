@@ -6,7 +6,7 @@ O Vizalis utiliza um aplicativo do Bling e uma autorização compartilhada pela 
 
 ## O que já foi preparado
 
-Na publicação de 17/12/2026, `BLING_CLIENT_ID` e `BLING_CLIENT_SECRET` foram configurados no serviço `vizalis-live` do Render. O envio de vendas reais foi mantido desativado. Confira o estado da conta em [Configurações → Integrações](https://vizalis-live.onrender.com/configuracoes.html#bling) após entrar no sistema.
+Em 18/12/2026, o serviço `vizalis-live` do Render passou a permitir a criação de vendas após a validação da loja, a ativação do modo automático e a confirmação manual na Conferência. Confira o estado da conta em [Configurações → Integrações](https://vizalis-live.onrender.com/configuracoes.html#bling). Importar comentários e reprocessar o estoque continuam sem enviar vendas.
 
 | O que aparece | Como interpretar |
 | --- | --- |
@@ -29,7 +29,11 @@ Na publicação de 17/12/2026, `BLING_CLIENT_ID` e `BLING_CLIENT_SECRET` foram c
 | Clientes | Verifica acesso à lista de contatos, mesmo que a loja ainda não tenha resultados |
 | Produto | Localiza um único produto com o código exato e guarda o ID |
 | Estoque | Confere o saldo virtual do mesmo ID e código do teste anterior. Trocar a peça exige testar o saldo de novo |
-| Situações de venda | Localiza as opções disponíveis para pedidos de venda. Confira as permissões do gerenciador de transições se não houver opções |
+| Pedidos e situações de venda | Consulta as opções de situação. Se o acesso for recusado e a loja usar a situação padrão, valida a consulta de pedidos por referência. |
+
+Com a situação padrão, o Vizalis cria a venda após confirmação e conserva a situação que o Bling atribuir. A verificação usa uma referência aleatória e espera uma lista vazia. Um erro de acesso aos pedidos ou uma resposta divergente mantém o envio bloqueado. Se a loja tiver uma situação personalizada selecionada, a permissão de situações continua obrigatória.
+
+A tarefa interna `verificar_pedidos_bling` permite testar a consulta de pedidos para a conexão atual em modo Teste com situação padrão. Registra a evidência da quinta consulta e mantém a loja em modo Teste. A ativação é uma operação administrativa separada.
 
 Os resultados ficam em `Configuracao.testes`. Abrir a tela consulta o estado persistido. Executar os testes chama o Bling. Um teste com falha invalida a aprovação. [leituras.py](../back-end/loja/integracoes/leituras.py) contém as cinco consultas.
 
